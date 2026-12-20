@@ -880,6 +880,24 @@ table.kv tr:last-child td {
   font-size: var(--fs-xs);
   color: var(--ink-3);
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+.app-footer__credit {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.app-footer__logo {
+  height: 52px;
+  width: auto;
+  /* The logo has a white background: multiply drops it onto the page colour. */
+  mix-blend-mode: multiply;
+}
+.app-footer__notes {
+  display: flex;
   gap: var(--s4);
   flex-wrap: wrap;
 }

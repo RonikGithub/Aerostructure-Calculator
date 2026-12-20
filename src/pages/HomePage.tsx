@@ -9,7 +9,8 @@ const STEPS = [
   { to: '/flight', title: 'Flight', text: 'max velocity, dynamic pressure or a flight CSV' },
   { to: '/loads', title: 'Loads', text: 'normal force, inertia relief, shear, bending, axial' },
   { to: '/structure', title: 'Structure', text: 'stress, buckling, couplers, sizing, proof loads' },
-  { to: '/report', title: 'Report', text: 'printable summary' },
+  { to: '/sweep', title: 'AoA sweep', text: 'factor of safety against angle of attack, allowable α' },
+  { to: '/report', title: 'Report', text: 'printable summary, LaTeX export' },
 ];
 
 export function HomePage() {

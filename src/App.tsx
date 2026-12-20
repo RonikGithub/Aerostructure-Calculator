@@ -11,6 +11,7 @@ import { SweepPage } from './pages/SweepPage';
 import { StructurePage } from './pages/StructurePage';
 import { TheoryPage } from './pages/TheoryPage';
 import { useAnalysis, useStore } from './state/store';
+import arbalestLogo from './assets/arbalest-rocketry.webp';
 
 const WORKFLOW = [
   { to: '/airframe', label: 'Airframe' },
@@ -101,13 +102,24 @@ function Shell() {
         </Routes>
       </main>
       <footer className="app-footer">
-        <span>Preliminary design and education tool. Verify critical structures by test.</span>
-        <span>
-          Primary reference:{' '}
-          <a href="https://www.nakka-rocketry.net/RD_body.html" target="_blank" rel="noreferrer">
-            Richard Nakka's Experimental Rocketry Web Site
-          </a>
-        </span>
+        <div className="app-footer__credit">
+          <img src={arbalestLogo} alt="Arbalest Rocketry" className="app-footer__logo" width={128} height={52} />
+          <span>
+            Made by{' '}
+            <a href="https://www.ronikjag.dev/" target="_blank" rel="noreferrer">
+              Ronik Jagdev
+            </a>
+          </span>
+        </div>
+        <div className="app-footer__notes">
+          <span>Preliminary design and education tool. Verify critical structures by test.</span>
+          <span>
+            Primary reference:{' '}
+            <a href="https://www.nakka-rocketry.net/RD_body.html" target="_blank" rel="noreferrer">
+              Richard Nakka's Experimental Rocketry Web Site
+            </a>
+          </span>
+        </div>
       </footer>
     </>
   );
