@@ -299,6 +299,47 @@ function minDiameter98(): Rocket {
   };
 }
 
+// Mach 3+ fin planform, m. The tip trailing edge overhangs the root trailing edge by FIN_OVERHANG.
+const FIN_ROOT = 0.22;
+const FIN_TIP = 0.05;
+const FIN_SPAN = 0.095;
+const FIN_OVERHANG = 0.04;
+
+/** Mach 3+ 75 mm minimum-diameter carbon rocket: fins swept back with the tip overhanging the tail. */
+function minDiameter75Mach3(): Rocket {
+  const OD = 0.0795;
+  const nose: NoseCone = {
+    id: newId(), type: 'nosecone', name: 'Nose cone', shape: 'conical', shapeParam: 0, length: 0.48, baseDiameter: null,
+    wallThickness: 0.0015, materialId: 'carbon-fw', shoulderLength: 0.08, shoulderThickness: 0.0038, massOverride: null,
+  };
+  const forward = tube('Recovery and avionics', 0.5, OD, 0.003, 'carbon-fw');
+  const motorTube = tube('Motor section', 1.06, OD, 0.003, 'carbon-fw');
+  const coupler: Coupler = {
+    id: newId(), type: 'coupler', name: 'Coupler', parentId: forward.id, position: { ref: 'bottom', offset: 0.08 }, length: 0.16,
+    outerDiameter: null, wallThickness: 0.004, materialId: 'carbon-fw', massOverride: null,
+  };
+  // Tip trailing edge sits (sweep + tip) − root = FIN_OVERHANG aft of the root trailing edge, past the tail.
+  const fins: FinSet = {
+    id: newId(), type: 'finset', name: 'Swept fins', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 3, rootChord: FIN_ROOT, tipChord: FIN_TIP,
+    span: FIN_SPAN, sweep: FIN_ROOT - FIN_TIP + FIN_OVERHANG, thickness: 0.0032, materialId: 'carbon-fw', massOverride: null,
+  };
+  return {
+    name: '75 mm min-diameter carbon (Mach 3+)',
+    customMaterials: [],
+    components: [
+      nose,
+      forward,
+      motorTube,
+      coupler,
+      fins,
+      mass(nose.id, 'Tip insert and tracker', 'avionics', 0.25, 0.08, 'bottom', -0.22),
+      mass(forward.id, 'Parachute and Kevlar harness', 'recovery', 0.45, 0.2, 'top', 0.04),
+      mass(forward.id, 'Avionics sled and batteries', 'avionics', 0.35, 0.15, 'bottom', 0.06),
+      mass(motorTube.id, 'Motor (75 mm M, case is the airframe)', 'motor', 9.2, 1.02, 'bottom', 0.02, { propellantMass: 6.0, diameter: 0.075 }),
+    ],
+  };
+}
+
 export const TEMPLATES: Template[] = [
   {
     id: 'fg4', name: '4 in fibreglass dual-deploy', description: 'Two-section high-power rocket with an avionics-bay coupler and a 75 mm motor.', build: fibreglass4in,
@@ -327,6 +368,10 @@ export const TEMPLATES: Template[] = [
   {
     id: 'md98', name: '98 mm min-diameter carbon (Mach 2.5)', description: 'Mass-optimised high-altitude rocket: carbon airframe, conical nose, four swept fins.', build: minDiameter98,
     flight: { velocity: 820, altitude: 2500, accelG: 22, motorState: 'burnout' },
+  },
+  {
+    id: 'md75m3', name: '75 mm min-diameter carbon (Mach 3+)', description: 'Mach 3+ minimum-diameter carbon rocket: conical nose, swept fins with the tip overhanging the tail.', build: minDiameter75Mach3,
+    flight: { velocity: 1050, altitude: 4000, accelG: 25, motorState: 'burnout' },
   },
 ];
 
