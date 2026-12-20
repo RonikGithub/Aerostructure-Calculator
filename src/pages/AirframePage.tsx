@@ -10,6 +10,7 @@ import { importOrkBytes } from '../core/ork';
 import { TEMPLATES } from '../core/templates';
 import { RocketProfileView } from '../components/RocketDrawing';
 import { Check, Field, NumberInput, QtyField, QtyInput, Sheet, SelectField, StatusBadge, UStat, useElementWidth, useUnits, Warnings } from '../components/ui';
+import { CopyLinkButton } from '../components/AppChrome';
 import { makeDesignFile, parseDesignFile, useAnalysis, useStore } from '../state/store';
 
 // ---------------------------------------------------------------------------
@@ -142,6 +143,7 @@ function DesignToolbar() {
         <button className="btn btn--primary" type="button" onClick={save}>
           Save design
         </button>
+        <CopyLinkButton />
         <input
           ref={fileRef}
           type="file"

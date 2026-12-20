@@ -6,6 +6,7 @@
 import type { SweepResult, SweepSettings } from '../core/sweep';
 import { DEFAULT_SWEEP, runAoaSweep } from '../core/sweep';
 import { useMemo } from 'react';
+import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AnalysisResult, AnalysisSettings } from '../core/analysis';
@@ -243,4 +244,119 @@ export function useAnalysis(): AnalysisResult {
   const flight = useStore((s) => s.flight);
   const settings = useStore((s) => s.settings);
   return useMemo(() => analyse(rocket, flight, settings), [rocket, flight, settings]);
+}
+
+// ---------------------------------------------------------------------------
+// Undo / redo for the design (rocket, flight, settings). Not persisted.
+// Changes less than COALESCE_MS apart (typing in a field) merge into one step.
+// ---------------------------------------------------------------------------
+
+interface Snapshot {
+  rocket: Rocket;
+  flight: FlightInput;
+  settings: AnalysisSettings;
+}
+
+const HISTORY_LIMIT = 100;
+const COALESCE_MS = 700;
+
+interface HistoryState {
+  past: Snapshot[];
+  future: Snapshot[];
+}
+
+export const useHistory = create<HistoryState>()(() => ({ past: [], future: [] }));
+
+let applying = false;
+let lastPush = 0;
+
+const snap = (s: Snapshot): Snapshot => ({ rocket: s.rocket, flight: s.flight, settings: s.settings });
+
+useStore.subscribe((state, prev) => {
+  if (applying) return;
+  if (state.rocket === prev.rocket && state.flight === prev.flight && state.settings === prev.settings) return;
+  const now = Date.now();
+  const h = useHistory.getState();
+  if (now - lastPush < COALESCE_MS && h.past.length > 0) {
+    // Same burst of edits: keep the snapshot from before the burst.
+    useHistory.setState({ future: [] });
+  } else {
+    useHistory.setState({ past: [...h.past, snap(prev)].slice(-HISTORY_LIMIT), future: [] });
+  }
+  lastPush = now;
+});
+
+function apply(s: Snapshot) {
+  applying = true;
+  useStore.setState({ rocket: s.rocket, flight: s.flight, settings: s.settings });
+  applying = false;
+  lastPush = 0;
+}
+
+export function undo(): boolean {
+  const h = useHistory.getState();
+  const prev = h.past[h.past.length - 1];
+  if (!prev) return false;
+  const cur = snap(useStore.getState());
+  useHistory.setState({ past: h.past.slice(0, -1), future: [cur, ...h.future].slice(0, HISTORY_LIMIT) });
+  apply(prev);
+  return true;
+}
+
+export function redo(): boolean {
+  const h = useHistory.getState();
+  const next = h.future[0];
+  if (!next) return false;
+  const cur = snap(useStore.getState());
+  useHistory.setState({ past: [...h.past, cur].slice(-HISTORY_LIMIT), future: h.future.slice(1) });
+  apply(next);
+  return true;
+}
+
+/** Forget the history (tests). */
+export function clearHistory() {
+  useHistory.setState({ past: [], future: [] });
+  lastPush = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Share by link: the design file, deflated and base64url-encoded, in ?d=
+// ---------------------------------------------------------------------------
+
+export const SHARE_PARAM = 'd';
+
+function toBase64Url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(s: string): Uint8Array {
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** Encode a design file for a share link. */
+export function encodeDesign(file: DesignFile): string {
+  return toBase64Url(deflateSync(strToU8(JSON.stringify(file)), { level: 9 }));
+}
+
+/** Decode a share-link payload; throws with a readable message when it is not a design. */
+export function decodeDesign(payload: string): DesignFile {
+  let text: string;
+  try {
+    text = strFromU8(inflateSync(fromBase64Url(payload)));
+  } catch {
+    throw new Error('This link is damaged or incomplete. Ask for the link again.');
+  }
+  return parseDesignFile(text);
+}
+
+/** Full share URL for the current design, opening on the given route. */
+export function shareUrl(route = '/airframe'): string {
+  const { origin, pathname } = window.location;
+  return `${origin}${pathname}?${SHARE_PARAM}=${encodeDesign(makeDesignFile())}#${route}`;
 }

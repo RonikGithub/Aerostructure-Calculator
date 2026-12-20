@@ -1,3 +1,4 @@
+import { CopyLinkButton } from '../components/AppChrome';
 import { LoadsStack } from '../components/LoadsStack';
 import { RocketProfileView } from '../components/RocketDrawing';
 import { formatMargin, formatSF, StatusBadge, useElementWidth, useUnits } from '../components/ui';
@@ -44,6 +45,7 @@ export function ReportPage() {
           <h1>Report</h1>
         </div>
         <div className="row" style={{ gap: 'var(--s2)' }}>
+          <CopyLinkButton />
           <button
             className="btn"
             type="button"
@@ -57,6 +59,10 @@ export function ReportPage() {
         </div>
       </div>
 
+      <div className="print-only report-print-title">
+        <span>Airframe structural analysis</span>
+        <span>Aerostructure Calculator, aerostructurecalculator.com</span>
+      </div>
       <section className="sheet">
         <div className="table-wrap">
         <table className="data report-summary" style={{ fontSize: 'var(--fs-sm)' }}>
@@ -184,7 +190,7 @@ export function ReportPage() {
         </div>
       </section>
 
-      <section className="sheet print-break">
+      <section className="sheet">
         <div className="sheet__head">
           <h2>3. Section checks</h2>
         </div>
