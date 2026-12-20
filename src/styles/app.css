@@ -988,3 +988,15 @@ table.kv.kv--pad td:first-child {
 table.kv.kv--pad td:last-child {
   padding-right: var(--s4);
 }
+
+/* Publication figures */
+.paper-figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: var(--s4); }
+.paper-figs--double { grid-template-columns: 1fr; }
+.paper-fig { margin: 0; }
+.paper-fig__head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); font-size: var(--fs-xs); color: var(--ink-2); margin-bottom: var(--s2); }
+.paper-fig__actions { display: flex; gap: 4px; flex-shrink: 0; }
+.paper-fig__plot { position: relative; border: 1px solid var(--rule); background: #fff; }
+.paper-fig__tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 6px 8px; font-size: var(--fs-xs); box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); z-index: 2; min-width: 160px; }
+.paper-fig__tip-x { font-weight: 600; margin-bottom: 2px; }
+.paper-fig__tip-row { display: grid; grid-template-columns: 10px 1fr auto; gap: 6px; align-items: center; }
+.paper-fig__sw { width: 10px; height: 2px; }

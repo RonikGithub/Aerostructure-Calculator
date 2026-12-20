@@ -56,6 +56,9 @@ src/
     structures.ts    Section properties, stresses, buckling, margins, sizing, proof loads
     flight.ts        Flight inputs: quick cases, CSV parsing, smoothing, time history
     analysis.ts      Orchestrator: rocket + flight + settings -> AnalysisResult
+    sweep.ts         Angle-of-attack sweep at the governing instant, allowable α
+    figures.ts       Publication figure specs (FigureSpec), CSV and pgfplots output
+    latex.ts         LaTeX export: worked calculations, tables, pgfplots figures
     templates.ts     Example rockets
     xml.ts           Minimal XML reader (no DOMParser, so it runs in tests)
     ork.ts           OpenRocket .ork import (zip via fflate) -> Rocket + import notes + flight data
@@ -116,6 +119,10 @@ docs/
 - Scope: Nakka's hand methods first, plus simple standard checks. Don't add extra analyses unasked.
 - The rocket profile and aligned load diagrams are the visual centrepiece: diagrams that
   are plotted against `x` share the same horizontal scale as the rocket drawing above them.
+- Publication figures (`PaperFigure`, AoA sweep page) are the exception to the app chart style:
+  boxed axes, inward ticks, serif type, colour + dash + marker per series, sized in points
+  (3.5 in / 7.2 in), exported as SVG, 300 dpi PNG, CSV and pgfplots. Build them from a
+  `FigureSpec` in `core/figures.ts` so the app and the LaTeX export draw the same figure.
 - Charts: one y-axis per chart (never dual axes), 2px lines, recessive grid, hover
   crosshair with values, legend only when there are ≥ 2 series. Series colours come from
   the tokens in `src/styles/tokens.css` (`--series-1` blue, `--series-2` orange).

@@ -3,7 +3,9 @@ import { RocketProfileView } from '../components/RocketDrawing';
 import { formatMargin, formatSF, StatusBadge, useElementWidth, useUnits } from '../components/ui';
 import { FAILURE_MODE_LABEL } from '../core/structures';
 import { G0 } from '../core/units';
-import { useAnalysis, useStore } from '../state/store';
+import { downloadText, fileStem } from '../components/download';
+import { latexReport } from '../core/latex';
+import { useAnalysis, useStore, useSweep } from '../state/store';
 
 export function ReportPage() {
   const res = useAnalysis();
@@ -12,6 +14,7 @@ export function ReportPage() {
   const settings = useStore((s) => s.settings);
   const U = useUnits();
   const [ref, width] = useElementWidth<HTMLDivElement>(900);
+  const sweep = useSweep(res);
   const today = new Date().toLocaleDateString('en-CA'); // local date, YYYY-MM-DD
 
   if (!res.ok || !res.structure) {
@@ -39,11 +42,19 @@ export function ReportPage() {
       <div className="page-head no-print">
         <div>
           <h1>Report</h1>
-          <p>A printable summary of the design, loads and margins. Use your browser's print dialog to save it as a PDF.</p>
         </div>
-        <button className="btn btn--primary" type="button" onClick={() => window.print()}>
-          Print or save as PDF
-        </button>
+        <div className="row" style={{ gap: 'var(--s2)' }}>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => downloadText(latexReport({ rocket, flight, settings, res, sweep, date: today }), `${fileStem(rocket.name)}-calculations.tex`, 'application/x-tex')}
+          >
+            Export LaTeX
+          </button>
+          <button className="btn btn--primary" type="button" onClick={() => window.print()}>
+            Print or save as PDF
+          </button>
+        </div>
       </div>
 
       <section className="sheet">

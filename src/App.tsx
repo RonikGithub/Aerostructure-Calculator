@@ -7,6 +7,7 @@ import { FlightPage } from './pages/FlightPage';
 import { HomePage } from './pages/HomePage';
 import { LoadsPage } from './pages/LoadsPage';
 import { ReportPage } from './pages/ReportPage';
+import { SweepPage } from './pages/SweepPage';
 import { StructurePage } from './pages/StructurePage';
 import { TheoryPage } from './pages/TheoryPage';
 import { useAnalysis, useStore } from './state/store';
@@ -16,6 +17,7 @@ const WORKFLOW = [
   { to: '/flight', label: 'Flight' },
   { to: '/loads', label: 'Loads' },
   { to: '/structure', label: 'Structure' },
+  { to: '/sweep', label: 'AoA sweep' },
   { to: '/report', label: 'Report' },
 ];
 
@@ -90,6 +92,7 @@ function Shell() {
           <Route path="/flight" element={<FlightPage />} />
           <Route path="/loads" element={<LoadsPage />} />
           <Route path="/structure" element={<StructurePage />} />
+          <Route path="/sweep" element={<SweepPage />} />
           <Route path="/report" element={<ReportPage />} />
           <Route path="/calculators" element={<CalculatorsPage />} />
           <Route path="/calculators/:id" element={<CalculatorsPage />} />

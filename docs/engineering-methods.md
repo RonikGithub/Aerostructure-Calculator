@@ -197,6 +197,24 @@ F_3pt  = 4 M_proof / L       centre load, supports at the tube ends
 F_4pt  = 8 M_proof / L       total load, loads at the quarter points
 ```
 
+## 8a. Angle-of-attack sweep (`sweep.ts`)
+
+The flight state of the governing instant (q, Mach, sensed acceleration, propellant) is held
+fixed and α is stepped between the user's limits. At each α the station loads and all
+structural checks are recomputed. Outputs: governing SF per section and per joint that has a
+coupler or shoulder, peak bending moment (detailed and Nakka), normal force and the worst
+tube's equivalent axial load. The **allowable α** is where the lowest margin first reaches
+zero, bracketed by the sweep and refined by bisection. Joints with no load path are left out
+(their margin is −1 at any α). Without body lift the loads are linear in α (test:
+`sweep.test.ts`).
+
+## 8b. LaTeX export (`latex.ts`)
+
+A stand-alone `.tex` (pdflatex; amsmath, booktabs, siunitx, adjustbox, pgfplots) with every
+equation written out and its numbers substituted: Barrowman fin CNα, inertia relief, Nakka
+two-force, axial load, per-tube stresses and SP-8007 buckling, joints, sizing and proof loads,
+the AoA sweep, and pgfplots figures of the diagrams. SI units (mm, N, N·m, MPa).
+
 ## 9. Flight input (`flight.ts`)
 
 - **Quick cases.** Max velocity at an altitude (with the site elevation added for the

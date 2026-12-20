@@ -98,7 +98,7 @@ function stability(layout: Layout, mp: MassProperties, aero: AeroSummary): Stabi
   return { cg: mp.cg, cp: aero.xcp, margin: (aero.xcp - mp.cg) / layout.refDiameter };
 }
 
-function loadOptions(s: AnalysisSettings): LoadOptions {
+export function loadOptions(s: AnalysisSettings): LoadOptions {
   return { aero: s.aero, dragModel: s.dragModel, cd0: s.cd0, dragDistribution: s.dragDistribution, stations: s.stations };
 }
 

@@ -3,6 +3,8 @@
  * settings and display preferences. Persisted to localStorage.
  */
 
+import type { SweepResult, SweepSettings } from '../core/sweep';
+import { DEFAULT_SWEEP, runAoaSweep } from '../core/sweep';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -35,7 +37,10 @@ interface AppState {
   flight: FlightInput;
   settings: AnalysisSettings;
   units: UnitSystem;
+  sweep: SweepSettings;
   selectedId: string | null;
+
+  setSweep: (patch: Partial<SweepSettings>) => void;
 
   setUnits: (u: UnitSystem) => void;
   select: (id: string | null) => void;
@@ -67,6 +72,8 @@ export const useStore = create<AppState>()(
       rocket: defaultRocket(),
       flight: DEFAULT_FLIGHT,
       settings: DEFAULT_SETTINGS,
+      sweep: DEFAULT_SWEEP,
+      setSweep: (patch) => set((s) => ({ sweep: { ...s.sweep, ...patch } })),
       units: 'SI',
       selectedId: null,
 
@@ -172,13 +179,14 @@ export const useStore = create<AppState>()(
     {
       name: 'aerostructure-calculator',
       version: DESIGN_VERSION,
-      partialize: (s) => ({ rocket: s.rocket, flight: s.flight, settings: s.settings, units: s.units }),
+      partialize: (s) => ({ rocket: s.rocket, flight: s.flight, settings: s.settings, units: s.units, sweep: s.sweep }),
       merge: (persisted, current) => {
         const p = persisted as Partial<AppState> | undefined;
         if (!p) return current;
         return {
           ...current,
           ...p,
+          sweep: { ...DEFAULT_SWEEP, ...(p.sweep ?? {}) },
           flight: { ...DEFAULT_FLIGHT, ...(p.flight ?? {}), aoa: { ...DEFAULT_FLIGHT.aoa, ...(p.flight?.aoa ?? {}) } },
           settings: {
             ...DEFAULT_SETTINGS,
@@ -217,6 +225,17 @@ export function analyse(rocket: Rocket, flight: FlightInput, settings: AnalysisS
   const result = runAnalysis(rocket, flight, settings);
   cache = { rocket, flight, settings, result };
   return result;
+}
+
+/** AoA sweep at the governing instant of the current analysis (null when the analysis has no result). */
+export function useSweep(res: AnalysisResult): SweepResult | null {
+  const rocket = useStore((s) => s.rocket);
+  const settings = useStore((s) => s.settings);
+  const sweep = useStore((s) => s.sweep);
+  return useMemo(() => {
+    if (!res.ok || res.cases.length === 0) return null;
+    return runAoaSweep(rocket, res.layout, res.aero, res.cases[res.designIndex].state, settings, sweep);
+  }, [res, rocket, settings, sweep]);
 }
 
 export function useAnalysis(): AnalysisResult {
