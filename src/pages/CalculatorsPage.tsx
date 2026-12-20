@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { Plot } from '../components/Plot';
 import { Field, NumberInput, QtyField, Segmented, Sheet, StatusBadge, Tex, useElementWidth, useUnits } from '../components/ui';
 import { finsetCna } from '../core/aero';
@@ -715,6 +715,7 @@ const CALCS: CalcDef[] = [
 
 export function CalculatorsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   if (!id) return <Navigate to={`/calculators/${CALCS[0].id}`} replace />;
   const calc = CALCS.find((c) => c.id === id);
   if (!calc) return <Navigate to={`/calculators/${CALCS[0].id}`} replace />;
@@ -727,8 +728,15 @@ export function CalculatorsPage() {
           <p>Stand-alone hand calculations, preloaded with Nakka's worked examples.</p>
         </div>
       </div>
-      <div className="grid grid--sidebar" style={{ gridTemplateColumns: '240px minmax(0, 1fr)' }}>
-        <nav className="sheet" aria-label="Calculators" style={{ position: 'sticky', top: 'calc(var(--header-h, 56px) + 16px)' }}>
+      <select className="select calc-picker" aria-label="Calculator" value={calc.id} onChange={(e) => navigate(`/calculators/${e.target.value}`)}>
+        {CALCS.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.title}
+          </option>
+        ))}
+      </select>
+      <div className="grid grid--sidebar grid--calc">
+        <nav className="sheet calc-nav" aria-label="Calculators">
           <ul className="calc-list">
             {CALCS.map((c) => (
               <li key={c.id}>
@@ -743,7 +751,9 @@ export function CalculatorsPage() {
           </ul>
         </nav>
         <div key={calc.id}>
-          <h2 style={{ marginBottom: 'var(--s3)' }}>{calc.title}</h2>
+          <h2 className="calc-title" style={{ marginBottom: 'var(--s3)' }}>
+            {calc.title}
+          </h2>
           <C />
         </div>
       </div>

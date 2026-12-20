@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, useEffect } from 'react';
 import { barrowman, finsetCna } from '../core/aero';
 import { couplerOuterDiameter, finArea, finCpFromRootLE, layoutRocket, noseBaseDiameter, noseShoulderDiameter, transitionDiameters, transitionShoulderDiameters, tubeInnerDiameter } from '../core/geometry';
 import type { Material, MaterialCategory } from '../core/materials';
@@ -770,6 +770,15 @@ export function AirframePage() {
   const loaded = rocketMassProperties(rocket, layout, 1);
   const burnout = res.massBurnout;
   const finesse = layout.stackLength / layout.refDiameter;
+  // On phones the editor sits under the list: bring it into view when a part is picked.
+  const editorRef = useRef<HTMLDivElement>(null);
+  const lastSelected = useRef(selectedId);
+  useEffect(() => {
+    if (selectedId && selectedId !== lastSelected.current && window.matchMedia('(max-width: 980px)').matches) {
+      editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    lastSelected.current = selectedId;
+  }, [selectedId]);
 
   return (
     <div className="page">
@@ -818,7 +827,9 @@ export function AirframePage() {
 
       <div className="grid grid--sidebar" style={{ marginTop: 'var(--s4)' }}>
         <ComponentTree rocket={rocket} />
-        <PropertyEditor rocket={rocket} />
+        <div ref={editorRef} className="editor-anchor">
+          <PropertyEditor rocket={rocket} />
+        </div>
       </div>
 
       <CustomMaterials rocket={rocket} />

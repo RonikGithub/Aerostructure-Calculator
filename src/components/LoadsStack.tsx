@@ -4,7 +4,7 @@ import type { Layout } from '../core/geometry';
 import type { StationLoads } from '../core/loads';
 import type { Rocket } from '../core/model';
 import type { PlotSeries } from './Plot';
-import { ALIGNED_MARGIN, Plot } from './Plot';
+import { alignedMargin, Plot } from './Plot';
 import { LoadDiagram } from './RocketDrawing';
 import { useElementWidth, useUnits } from './ui';
 
@@ -28,6 +28,7 @@ interface Props {
  */
 export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, diagrams = ['shear', 'moment', 'axial'], showFreeBody = true, heights = {} }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>(900);
+  const ALIGNED_MARGIN = alignedMargin(width);
   const [hoverSI, setHoverSI] = useState<number | null>(null);
   const U = useUnits();
   const xs = loads.x;
@@ -105,7 +106,7 @@ export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, 
         const unit = U.u(unitKind);
         return (
           <div key={kind} style={{ marginTop: idx === 0 && showFreeBody ? 2 : 6 }}>
-            <div className="row" style={{ paddingLeft: ALIGNED_MARGIN.l, justifyContent: 'space-between', paddingRight: ALIGNED_MARGIN.r }}>
+            <div className="row diagram-head" style={{ paddingLeft: ALIGNED_MARGIN.l, justifyContent: 'space-between', paddingRight: ALIGNED_MARGIN.r }}>
               <h3 style={{ fontSize: 'var(--fs-sm)' }}>{title[kind]}</h3>
               {(() => {
                 const hasNakka = kind === 'moment' && s.some((x) => x.id === 'Mn');

@@ -1,6 +1,6 @@
 import type { JointCheck, MemberCheck } from '../core/structures';
 import { FAILURE_MODE_LABEL } from '../core/structures';
-import { ALIGNED_MARGIN, Plot } from '../components/Plot';
+import { alignedMargin, Plot } from '../components/Plot';
 import { useState } from 'react';
 import { ProofTestDrawings } from '../components/ProofTestDrawing';
 import { RocketStrip } from '../components/RocketDrawing';
@@ -291,7 +291,7 @@ export function StructurePage() {
 
       <Sheet title="Allowance used" sub="100 % = at the required SF">
         <div ref={ref}>
-          <RocketStrip rocket={rocket} layout={res.layout} width={width} margin={ALIGNED_MARGIN} xDomain={xDomainSI} />
+          <RocketStrip rocket={rocket} layout={res.layout} width={width} margin={alignedMargin(width)} xDomain={xDomainSI} />
           <Plot
             width={width}
             height={170}

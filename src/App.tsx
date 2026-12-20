@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { HashRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { formatMargin, StatusIcon } from './components/ui';
 import { AirframePage } from './pages/AirframePage';
@@ -21,6 +21,8 @@ const WORKFLOW = [
   { to: '/sweep', label: 'AoA sweep' },
   { to: '/report', label: 'Report' },
 ];
+/** Short labels for the phone tab bar. */
+const TAB_LABEL: Record<string, string> = { '/sweep': 'Sweep' };
 
 
 function HeaderStatus() {
@@ -61,7 +63,63 @@ function ScrollToTop() {
   return null;
 }
 
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      {open ? (
+        <path d="M4 4 L16 16 M16 4 L4 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      ) : (
+        <path d="M3 5 H17 M3 10 H17 M3 15 H17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
+/** Phone-only page menu, opened from the header. */
+function MobileMenu({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <div className="mobile-menu__scrim" onClick={onClose} />
+      <nav className="mobile-menu" aria-label="All pages">
+        <NavLink to="/" end onClick={onClose}>
+          Home
+        </NavLink>
+        {WORKFLOW.map((w, i) => (
+          <NavLink key={w.to} to={w.to} onClick={onClose}>
+            <span className="mobile-menu__num">{i + 1}</span>
+            {w.label}
+          </NavLink>
+        ))}
+        <div className="mobile-menu__sep" />
+        <NavLink to="/calculators" onClick={onClose}>
+          Calculators
+        </NavLink>
+        <NavLink to="/theory" onClick={onClose}>
+          Theory
+        </NavLink>
+      </nav>
+    </>
+  );
+}
+
+/** Phone-only bottom tab bar with the six workflow steps. */
+function TabBar() {
+  return (
+    <nav className="tabbar" aria-label="Workflow">
+      {WORKFLOW.map((w, i) => (
+        <NavLink key={w.to} to={w.to}>
+          <span className="tabbar__num">{i + 1}</span>
+          <span className="tabbar__label">{TAB_LABEL[w.to] ?? w.label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 function Shell() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setMenuOpen(false), [pathname]);
   return (
     <>
       <ScrollToTop />
@@ -69,6 +127,9 @@ function Shell() {
         <div className="app-header__inner">
           <Link to="/" className="brand">
             <span className="brand__name">Aerostructure Calculator</span>
+            <span className="brand__short" aria-hidden="true">
+              Aerostructure
+            </span>
           </Link>
           <nav className="nav" aria-label="Main">
             {WORKFLOW.map((w, i) => (
@@ -83,9 +144,20 @@ function Shell() {
           <div className="header-right">
             <HeaderStatus />
             <UnitToggle />
+            <button
+              type="button"
+              className="menu-button"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <MenuIcon open={menuOpen} />
+            </button>
           </div>
         </div>
+        {menuOpen && <MobileMenu onClose={() => setMenuOpen(false)} />}
       </header>
+      <TabBar />
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />

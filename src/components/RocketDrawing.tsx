@@ -313,23 +313,30 @@ export function LoadDiagram({
   const arrowsTop = bottomBody + 8;
   const arrowMax = 42;
 
-  // Aero resultants. Labels closer than ~80 px drop to a second row.
+  // Aero resultants. Each label goes in the first row where its estimated
+  // width does not meet the label before it (up to four rows).
   const aero = loads.normal.breakdown.filter((b) => Math.abs(b.F) > 1e-9);
   const maxF = Math.max(1e-9, ...aero.map((b) => Math.abs(b.F)));
   const rowOf = new Map<number, number>();
+  const labelX = new Map<number, number>();
   {
-    const lastX = [-Infinity, -Infinity];
+    const maxRows = 4;
+    const lastRight = Array.from({ length: maxRows }, () => -Infinity);
     aero
-      .map((b, i) => ({ i, X: sx(b.x) }))
+      .map((b, i) => ({ i, X: sx(b.x), w: Math.max(b.label.length * 5.9, formatForce(b.F).length * 6.6) + 10 }))
       .sort((a, b) => a.X - b.X)
-      .forEach(({ i, X }) => {
-        const row = X - lastX[0] >= 80 ? 0 : X - lastX[1] >= 80 ? 1 : 0;
-        lastX[row] = X;
+      .forEach(({ i, X, w }) => {
+        const cx = Math.min(Math.max(X, w / 2), width - w / 2);
+        let row = lastRight.findIndex((r) => cx - w / 2 >= r);
+        if (row < 0) row = lastRight.indexOf(Math.min(...lastRight));
+        lastRight[row] = cx + w / 2;
         rowOf.set(i, row);
+        labelX.set(i, cx);
       });
   }
   const rows = Math.max(0, ...rowOf.values()) + 1;
   const height = arrowsTop + arrowMax + 34 + (rows - 1) * 28;
+  const narrow = width < 560;
 
   // Inertia band (sampled)
   const wmax = Math.max(1e-9, ...loads.inertiaLine.map((v) => Math.abs(v)));
@@ -377,7 +384,7 @@ export function LoadDiagram({
       })}
       <text x={sx(x0)} y={14} fontSize={11.5} fill="var(--ink-2)">
         <tspan fontWeight={600} fill="var(--ink)">Inertia loads</tspan>
-        <tspan dx={6}>reacting the air loads, peak {formatLineLoad(wmax)}</tspan>
+        <tspan dx={6}>{narrow ? `peak ${formatLineLoad(wmax)}` : `reacting the air loads, peak ${formatLineLoad(wmax)}`}</tspan>
       </text>
 
       {/* airframe */}
@@ -391,7 +398,9 @@ export function LoadDiagram({
         const L = 16 + (Math.abs(b.F) / maxF) * (arrowMax - 16);
         const X = sx(b.x);
         const y0 = arrowsTop + L;
-        const yl = arrowsTop + (rowOf.get(i) === 1 ? arrowMax + 28 : L);
+        const row = rowOf.get(i) ?? 0;
+        const yl = arrowsTop + (row === 0 ? L : arrowMax + 28 * row);
+        const LX = labelX.get(i) ?? X;
         const dashed = b.kind === 'body';
         const color = 'var(--series-1)';
         return (
@@ -402,10 +411,10 @@ export function LoadDiagram({
               <Arrow x1={X} y1={arrowsTop} x2={X} y2={y0} color={color} width={2.25} head={8} />
             )}
             {yl > y0 && <line x1={X} x2={X} y1={y0 + 2} y2={yl + 3} stroke="var(--rule-strong)" strokeWidth={0.8} />}
-            <text x={X} y={yl + 14} textAnchor="middle" fontSize={11} fill="var(--ink-2)" paintOrder="stroke" stroke="#fff" strokeWidth={3}>
+            <text x={LX} y={yl + 14} textAnchor="middle" fontSize={11} fill="var(--ink-2)" paintOrder="stroke" stroke="#fff" strokeWidth={3}>
               {b.label}
             </text>
-            <text x={X} y={yl + 27} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--ink)" className="num" paintOrder="stroke" stroke="#fff" strokeWidth={3}>
+            <text x={LX} y={yl + 27} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--ink)" className="num" paintOrder="stroke" stroke="#fff" strokeWidth={3}>
               {formatForce(b.F)}
             </text>
           </g>
@@ -432,7 +441,9 @@ export function LoadDiagram({
 
       {/* relative wind, in the title row so it never meets the inertia band */}
       {(() => {
-        const label = `Relative wind, α = ${formatAngle(loads.state.alpha)}${Math.abs(alphaDeg) < 6 && width > 640 ? ' (angle exaggerated)' : ''}`;
+        const label = narrow
+          ? `α = ${formatAngle(loads.state.alpha)}`
+          : `Relative wind, α = ${formatAngle(loads.state.alpha)}${Math.abs(alphaDeg) < 6 && width > 640 ? ' (angle exaggerated)' : ''}`;
         const L = 34;
         const xEnd = width - margin.r;
         const xa = xEnd - L;

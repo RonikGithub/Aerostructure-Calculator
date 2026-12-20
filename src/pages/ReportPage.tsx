@@ -58,7 +58,8 @@ export function ReportPage() {
       </div>
 
       <section className="sheet">
-        <table className="data" style={{ fontSize: 'var(--fs-sm)' }}>
+        <div className="table-wrap">
+        <table className="data report-summary" style={{ fontSize: 'var(--fs-sm)' }}>
           <tbody>
             <tr>
               <td style={{ width: '50%' }}>
@@ -90,6 +91,7 @@ export function ReportPage() {
             </tr>
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className="sheet">
@@ -98,6 +100,7 @@ export function ReportPage() {
         </div>
         <div className="sheet__body">
           <RocketProfileView rocket={rocket} layout={res.layout} width={width - 80} cg={res.massLoaded.cg} cp={res.stabilityLoaded.cp} dimension formatLength={(m) => U.f('length', m)} maxHeight={200} />
+          <div className="table-wrap">
           <table className="data" style={{ marginTop: 'var(--s3)' }}>
             <thead>
               <tr>
@@ -126,6 +129,7 @@ export function ReportPage() {
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
       </section>
 
@@ -135,6 +139,7 @@ export function ReportPage() {
           <span className="sub">{flight.source === 'csv' ? `Governing instant ${c.state.label}` : 'Single design point'}</span>
         </div>
         <div className="sheet__body">
+          <div className="table-wrap">
           <table className="data">
             <thead>
               <tr>
@@ -167,6 +172,7 @@ export function ReportPage() {
               </tr>
             </tbody>
           </table>
+          </div>
           {h && h.t.length > 0 && (
             <p className="small muted" style={{ marginTop: 'var(--s3)' }}>
               Flight: apogee {U.f('altitude', Math.max(...h.h))}, maximum velocity {U.f('velocity', h.v[h.maxVIndex])}, maximum q {U.f('pressure', h.q[h.maxQIndex])} at {h.t[h.maxQIndex].toFixed(2)} s, maximum acceleration {(h.aSensed[h.maxAccelIndex] / G0).toFixed(1)} g.

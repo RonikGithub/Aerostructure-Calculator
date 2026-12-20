@@ -42,6 +42,10 @@ export interface PlotMargin {
 }
 
 export const ALIGNED_MARGIN: PlotMargin = { l: 72, r: 60, t: 12, b: 28 };
+/** Margins for diagrams aligned under the rocket drawing; tighter on phones. */
+export function alignedMargin(width: number): PlotMargin {
+  return width < 560 ? { l: 50, r: 30, t: 12, b: 28 } : ALIGNED_MARGIN;
+}
 
 interface PlotProps {
   width: number;
@@ -160,7 +164,7 @@ export function Plot({
   series,
   xDomain,
   yDomain,
-  margin = ALIGNED_MARGIN,
+  margin: marginProp,
   yLabel,
   xLabel,
   xFormat = defaultFormat,
@@ -180,6 +184,7 @@ export function Plot({
   ariaLabel,
   overlay,
 }: PlotProps) {
+  const margin = marginProp ?? alignedMargin(width);
   const [localHover, setLocalHover] = useState<number | null>(null);
   const hx = hoverX !== undefined ? hoverX : localHover;
   const setHover = onHoverX ?? setLocalHover;
