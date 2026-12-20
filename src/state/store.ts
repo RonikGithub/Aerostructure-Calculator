@@ -17,7 +17,7 @@ import type { ComponentType, MassKind, Rocket, RocketComponent } from '../core/m
 import { createComponent, createMassComponent, emptyRocket, findComponent, isStack } from '../core/model';
 import type { OrkImport } from '../core/ork';
 import type { StructureSettings } from '../core/structures';
-import { defaultRocket, TEMPLATES } from '../core/templates';
+import { defaultRocket, templateFlight, TEMPLATES } from '../core/templates';
 import type { UnitSystem } from '../core/units';
 
 export const DESIGN_FORMAT = 'aerostructure-design';
@@ -157,7 +157,7 @@ export const useStore = create<AppState>()(
 
       loadTemplate: (id) => {
         const t = TEMPLATES.find((x) => x.id === id);
-        if (t) set({ rocket: t.build(), selectedId: null });
+        if (t) set((s) => ({ rocket: t.build(), selectedId: null, orkImport: null, flight: templateFlight(t, s.flight) }));
       },
       newRocket: () => set({ rocket: emptyRocket(), selectedId: null, orkImport: null }),
       orkImport: null,

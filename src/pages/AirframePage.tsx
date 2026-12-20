@@ -114,7 +114,7 @@ function DesignToolbar() {
           value=""
           aria-label="Start from an example rocket"
           onChange={(e) => {
-            if (e.target.value && confirm('Replace the current design with this example? Save first if you want to keep it.')) loadTemplate(e.target.value);
+            if (e.target.value && confirm('Replace the current design and flight condition with this example? Save first if you want to keep them.')) loadTemplate(e.target.value);
           }}
         >
           <option value="">Start from an example…</option>
