@@ -263,9 +263,8 @@ export function StatusIcon({ status, size = 15 }: { status: Status; size?: numbe
   if (status === 'caution')
     return (
       <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M8 1l7.5 13.5h-15z" fill="var(--warn)" />
-        <path d="M8 6v4" stroke="#1b2630" strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="8" cy="12.3" r="1" fill="#1b2630" />
+        <circle cx="8" cy="8" r="7.5" fill="var(--warn)" />
+        <path d="M4.8 8h6.4" stroke="var(--warn-ink)" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   return (
@@ -338,7 +337,6 @@ export function Warnings({ items }: { items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div className="banner banner--caution" role="status">
-      <StatusIcon status="caution" />
       <ul>
         {items.map((w, i) => (
           <li key={i}>{w}</li>
