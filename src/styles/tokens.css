@@ -1,0 +1,78 @@
+/*
+ * Design tokens, matched to Thrust Curve Generator: Barlow text, Barlow
+ * Condensed headings and figures, paper background, white panels, and a red
+ * trace accent with a blue reference colour.
+ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --page: #f5f7f6;
+  --sheet: #ffffff;
+  --sheet-2: #f3f6f5;
+
+  /* Ink */
+  --ink: #1c2430;
+  --ink-2: #3a4553;
+  --ink-3: #66727f;
+
+  /* Rules */
+  --rule: #dbe2e0;
+  --rule-strong: #c3ccc9;
+
+  /* Accent */
+  --accent: #c8102e;
+  --accent-wash: #fbecee;
+  --accent-ink: #a10c24;
+
+  /* Chart series (validated dataviz defaults) */
+  --series-1: #c8102e;
+  --series-2: #2b5caa;
+  --series-3: #00b894;
+  --grid: #e8f0ed;
+  --axis: #c3ccc9;
+
+  /* Status (always paired with an icon and a word) */
+  --good: #0aac23;
+  --good-ink: #006c10;
+  --good-wash: #e7f6e9;
+  --warn: #fbb315;
+  --warn-ink: #7a4f00;
+  --warn-wash: #fff5dc;
+  --bad: #dc3c3d;
+  --bad-ink: #a92526;
+  --bad-wash: #fdeaea;
+
+  /* Drawing */
+  --draw-line: #1c2430;
+  --draw-fill: #f3f6f5;
+  --draw-fill-2: #e2e8e6;
+  --draw-hidden: #6c7882;
+
+  /* Type */
+  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --fs-xs: 12.5px;
+  --fs-sm: 13.5px;
+  --fs-base: 15px;
+  --fs-md: 17px;
+  --fs-lg: 19px;
+  --fs-xl: 23px;
+  --fs-xxl: 30px;
+  --lh: 1.45;
+
+  /* Space */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 10px;
+  --s4: 12px;
+  --s5: 16px;
+  --s6: 20px;
+  --s7: 28px;
+  --s8: 36px;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --header-h: 50px;
+  --content-max: 1440px;
+}
