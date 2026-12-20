@@ -10,7 +10,9 @@ import {
   stackEndDiameters,
   stackRadiusAt,
 } from '../core/geometry';
+import type { Deflection } from '../core/deflection';
 import type { StationLoads } from '../core/loads';
+import { valueAt } from '../core/loads';
 import type { MassKind, Rocket, RocketComponent } from '../core/model';
 import { isStack } from '../core/model';
 
@@ -276,6 +278,52 @@ export function RocketProfileView({
  * pushing up), distributed inertia loads (above), drag and thrust (axial).
  * Uses the same horizontal scale as the aligned plots below it.
  */
+/**
+ * The airframe outline bent to its elastic deflection, drawn `scale` times
+ * larger than it is. Fins move with the body at their station.
+ */
+function DeformedShape({ rocket, layout, sx, k, cy, d, scale }: { rocket: Rocket; layout: Layout; sx: (x: number) => number; k: number; cy: number; d: Deflection; scale: number }) {
+  const xa = d.x[0];
+  const xb = d.x[d.x.length - 1];
+  const yc = (x: number) => cy - valueAt(d.x, d.v, Math.min(Math.max(x, xa), xb)) * scale * k;
+  const radiusAt = (x: number) => {
+    for (const s of layout.stack) if (x >= s.x0 && x <= s.x1) return stackRadiusAt(rocket, s.c, x - s.x0);
+    return 0;
+  };
+  const n = 160;
+  const top: string[] = [];
+  const bot: string[] = [];
+  const mid: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = xa + ((xb - xa) * i) / n;
+    const r = radiusAt(x) * k;
+    const y = yc(x);
+    top.push(`${sx(x).toFixed(1)},${(y - r).toFixed(1)}`);
+    bot.unshift(`${sx(x).toFixed(1)},${(y + r).toFixed(1)}`);
+    mid.push(`${sx(x).toFixed(1)},${y.toFixed(1)}`);
+  }
+  const fins: ReactNode[] = [];
+  for (const c of rocket.components) {
+    if (c.type !== 'finset') continue;
+    const p = layout.placed.get(c.id);
+    if (!p) continue;
+    const parent = rocket.components.find((q) => q.id === c.parentId);
+    const R = parent && isStack(parent) ? stackEndDiameters(rocket, parent).aft / 2 : layout.refDiameter / 2;
+    const poly = finPolygon(c);
+    for (const side of [-1, 1]) {
+      const pts = poly.map(([a, h]) => `${sx(p.x0 + a).toFixed(1)},${(yc(p.x0 + a) + side * (R + h) * k).toFixed(1)}`).join(' ');
+      fins.push(<polygon key={`${c.id}${side}`} points={pts} fill="var(--accent)" fillOpacity={0.08} stroke="var(--accent)" strokeWidth={1.4} strokeLinejoin="round" />);
+    }
+  }
+  return (
+    <g pointerEvents="none">
+      {fins}
+      <path d={`M${top.join('L')}L${bot.join('L')}Z`} fill="var(--accent)" fillOpacity={0.08} stroke="var(--accent)" strokeWidth={1.6} strokeLinejoin="round" />
+      <path d={`M${mid.join('L')}`} fill="none" stroke="var(--accent)" strokeWidth={0.9} strokeDasharray="6 3" />
+    </g>
+  );
+}
+
 export function LoadDiagram({
   rocket,
   layout,
@@ -288,6 +336,7 @@ export function LoadDiagram({
   formatAngle,
   showAxial = true,
   hoverX,
+  deformed,
 }: {
   rocket: Rocket;
   layout: Layout;
@@ -300,6 +349,8 @@ export function LoadDiagram({
   formatAngle: (rad: number) => string;
   showAxial?: boolean;
   hoverX?: number | null;
+  /** Elastic deflection and the exaggeration factor it is drawn at. */
+  deformed?: { d: Deflection; scale: number } | null;
 }) {
   const [x0, x1] = xDomain;
   const iw = width - margin.l - margin.r;
@@ -308,9 +359,11 @@ export function LoadDiagram({
   const ext = radialExtent(rocket, layout);
   const bandH = 32;
   const top = 26 + bandH;
-  const cy = top + ext * k;
+  // Room above and below the body for the exaggerated deflection.
+  const defPad = deformed ? deformed.d.maxAbs * deformed.scale * k + 4 : 0;
+  const cy = top + defPad + ext * k;
   const bottomBody = cy + ext * k;
-  const arrowsTop = bottomBody + 8;
+  const arrowsTop = bottomBody + 8 + defPad;
   const arrowMax = 42;
 
   // Aero resultants. Each label goes in the first row where its estimated
@@ -389,7 +442,10 @@ export function LoadDiagram({
 
       {/* airframe */}
       <line x1={sx(x0) - 8} x2={sx(x1) + 8} y1={cy} y2={cy} stroke="var(--rule-strong)" strokeDasharray="12 3 2 3" strokeWidth={0.8} />
-      <RocketShapes rocket={rocket} layout={layout} sx={sx} k={k} cy={cy} opts={{ showInternals: true, muted: true }} />
+      <g opacity={deformed ? 0.45 : 1}>
+        <RocketShapes rocket={rocket} layout={layout} sx={sx} k={k} cy={cy} opts={{ showInternals: !deformed, muted: true }} />
+      </g>
+      {deformed && <DeformedShape rocket={rocket} layout={layout} sx={sx} k={k} cy={cy} d={deformed.d} scale={deformed.scale} />}
       <CgSymbol x={sx(loads.mass.cg)} y={cy} r={6} label="" />
       <CpSymbol x={sx(loads.normal.xcp)} y={cy} r={6} label="" />
 

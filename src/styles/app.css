@@ -1363,3 +1363,10 @@ table.kv.kv--pad td:last-child {
     box-shadow: none !important;
   }
 }
+
+/* Deformed-shape caption above the free-body diagram */
+.deform-caption {
+  font-size: var(--fs-sm);
+  color: var(--accent-ink);
+  margin: 0 0 var(--s2);
+}

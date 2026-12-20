@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Envelope, NakkaComparison } from '../core/analysis';
+import type { Deflection } from '../core/deflection';
 import type { Layout } from '../core/geometry';
 import type { StationLoads } from '../core/loads';
 import type { Rocket } from '../core/model';
@@ -20,13 +21,24 @@ interface Props {
   diagrams?: DiagramKind[];
   showFreeBody?: boolean;
   heights?: Partial<Record<DiagramKind, number>>;
+  /** Elastic deflection to draw, exaggerated, on the free-body diagram. */
+  deflection?: Deflection | null;
+}
+
+/** Exaggeration (1, 2 or 5 × 10ⁿ) that draws the peak deflection about `px` pixels. */
+function exaggeration(maxAbs: number, k: number, px = 16): number {
+  if (!(maxAbs > 0) || !(k > 0)) return 1;
+  const raw = px / (maxAbs * k);
+  const e = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / e;
+  return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * e;
 }
 
 /**
  * The rocket free-body diagram with shear, bending-moment and axial-force
  * diagrams underneath, all on one horizontal scale with a shared crosshair.
  */
-export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, diagrams = ['shear', 'moment', 'axial'], showFreeBody = true, heights = {} }: Props) {
+export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, diagrams = ['shear', 'moment', 'axial'], showFreeBody = true, heights = {}, deflection }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>(900);
   const ALIGNED_MARGIN = alignedMargin(width);
   const [hoverSI, setHoverSI] = useState<number | null>(null);
@@ -84,9 +96,16 @@ export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, 
 
   const title: Record<DiagramKind, string> = { shear: 'Shear force diagram', moment: 'Bending moment diagram', axial: 'Axial force diagram' };
   const defaultH: Record<DiagramKind, number> = { shear: 115, moment: 150, axial: 115 };
+  const kPx = (width - ALIGNED_MARGIN.l - ALIGNED_MARGIN.r) / (xDomainSI[1] - xDomainSI[0]);
+  const deformed = deflection && deflection.maxAbs > 0 ? { d: deflection, scale: exaggeration(deflection.maxAbs, kPx) } : null;
 
   return (
     <div ref={ref}>
+      {showFreeBody && deformed && (
+        <div className="deform-caption num">
+          Deformed shape, drawn ×{deformed.scale.toLocaleString('en-US')}. Max deflection {U.f('length', deformed.d.maxAbs)} at {U.f('position', deformed.d.xAtMax)}.
+        </div>
+      )}
       {showFreeBody && (
         <LoadDiagram
           rocket={rocket}
@@ -99,6 +118,7 @@ export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, 
           formatLineLoad={(n) => U.f('lineLoad', n)}
           formatAngle={(a) => U.f('angle', a)}
           hoverX={hoverSI}
+          deformed={deformed}
         />
       )}
       {diagrams.map((kind, idx) => {

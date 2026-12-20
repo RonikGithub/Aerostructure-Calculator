@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { LoadsStack } from '../components/LoadsStack';
 import { Plot } from '../components/Plot';
 import { Check, Sheet, UStat, useElementWidth, useUnits, Warnings } from '../components/ui';
+import { airframeDeflection } from '../core/deflection';
 import { G0 } from '../core/units';
 import { useAnalysis, useStore } from '../state/store';
 
@@ -62,6 +63,7 @@ export function LoadsPage() {
   const flight = useStore((s) => s.flight);
   const U = useUnits();
   const [showNakka, setShowNakka] = useState(true);
+  const [showDeformed, setShowDeformed] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
 
   if (!res.ok) {
@@ -84,6 +86,7 @@ export function LoadsPage() {
   const index = isCsv ? Math.min(picked ?? res.designIndex, res.cases.length - 1) : 0;
   const c = res.cases[index];
   const nakka = index === res.designIndex ? res.nakka : null;
+  const deflection = showDeformed ? airframeDeflection(rocket, res.layout, c) : null;
   const h = res.history;
   const jumpTo = (time: number) => {
     let best = 0;
@@ -135,12 +138,17 @@ export function LoadsPage() {
       <Sheet
         title="Free body, shear and bending"
         actions={
-          <Check checked={showNakka} onChange={setShowNakka}>
-            Overlay Nakka two-force method
-          </Check>
+          <>
+            <Check checked={showDeformed} onChange={setShowDeformed}>
+              Deformed shape
+            </Check>
+            <Check checked={showNakka} onChange={setShowNakka}>
+              Overlay Nakka two-force method
+            </Check>
+          </>
         }
       >
-        <LoadsStack rocket={rocket} layout={res.layout} loads={c} nakka={nakka} showNakka={showNakka && !!nakka} envelope={isCsv ? res.envelope : null} />
+        <LoadsStack rocket={rocket} layout={res.layout} loads={c} nakka={nakka} showNakka={showNakka && !!nakka} envelope={isCsv ? res.envelope : null} deflection={deflection} />
         {showNakka && isCsv && index !== res.designIndex && <p className="footnote">The Nakka overlay is shown for the governing instant.</p>}
       </Sheet>
 
