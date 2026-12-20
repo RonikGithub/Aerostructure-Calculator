@@ -8,6 +8,8 @@ import { ProofTestDrawings } from '../components/ProofTestDrawing';
 import { RocketStrip } from '../components/RocketDrawing';
 import { formatMargin, formatSF, NumberInput, Segmented, Sheet, StatusBadge, StatusIcon, Tex, UStat, useElementWidth, useUnits, Warnings } from '../components/ui';
 import { useAnalysis, useStore } from '../state/store';
+import { JointFixButtons } from '../components/JointFixButtons';
+import { layoutRocket } from '../core/geometry';
 
 function SettingsBar() {
   const s = useStore((st) => st.settings.structure);
@@ -216,6 +218,9 @@ function ProofSetup({ tubes, proofFactor }: { tubes: MemberCheck[]; proofFactor:
 
 function JointRow({ j }: { j: JointCheck }) {
   const U = useUnits();
+  const rocket = useStore((s) => s.rocket);
+  const setBonded = useStore((s) => s.setBonded);
+  const layoutJoint = j.elementKind === 'bonded' ? layoutRocket(rocket).joints.find((k) => Math.abs(k.x - j.x) < 1e-9) : undefined;
   return (
     <tr>
       <td>
@@ -224,13 +229,25 @@ function JointRow({ j }: { j: JointCheck }) {
       </td>
       <td className="l">{j.elementName}</td>
       <td>{U.f('moment', Math.abs(j.M))}</td>
-      <td>{j.elementKind === 'none' ? '—' : formatSF(j.sfStrength)}</td>
+      <td>{j.elementKind === 'none' || j.elementKind === 'bonded' ? '—' : formatSF(j.sfStrength)}</td>
       <td>{j.elementKind === 'none' || !Number.isFinite(j.zRatio) ? '—' : `${(j.zRatio * 100).toFixed(0)} %`}</td>
-      <td>{j.tRecommended > 0 ? U.f('thickness', j.tRecommended) : '—'}</td>
+      <td>{j.tRecommended > 0 && j.elementKind !== 'bonded' ? U.f('thickness', j.tRecommended) : '—'}</td>
       <td>{j.elementKind === 'coupler' ? `${j.lengthCal.toFixed(1)} cal` : '—'}</td>
       <td className="l" title={j.notes.join(' ')}>
         <StatusBadge status={j.status} />
         {j.notes.length > 0 && <div className="muted small">{j.notes.join(' ')}</div>}
+        {j.elementKind === 'none' && (
+          <div className="no-print" style={{ marginTop: 4 }}>
+            <JointFixButtons rocket={rocket} fwdName={j.fwdName} x={j.x} />
+          </div>
+        )}
+        {layoutJoint && (
+          <div className="no-print" style={{ marginTop: 4 }}>
+            <button type="button" className="btn btn--sm" onClick={() => setBonded(layoutJoint.fwd.c.id, false)}>
+              Unbond
+            </button>
+          </div>
+        )}
       </td>
     </tr>
   );
@@ -336,7 +353,7 @@ export function StructurePage() {
             xLabel={`Station from nose tip (${U.u('position')})`}
             valueFormat={(v) => `${v.toFixed(1)} %`}
             hoverTitle={(x) => `x = ${U.f('position', U.s('position', x))}`}
-            markers={res.layout.joints.map((j) => ({ x: dx(j.x) }))}
+            markers={res.layout.joints.filter((j) => !j.bonded).map((j) => ({ x: dx(j.x) }))}
             legend
             ariaLabel="Share of the allowance used along the airframe"
           />

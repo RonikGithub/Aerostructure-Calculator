@@ -12,6 +12,13 @@ diameters, shoulders), materials by name with the file's density kept.
 Checked against the 17 example files shipped with OpenRocket 24.12 (mass and CG within a few
 percent where nothing is skipped).
 
+Couplers are found by what crosses a joint plane, however they were modelled: a tube coupler
+on either tube sticking out past its end, a tube coupler inside a transition or nose cone (moved
+to the tube at that joint), or an inner tube with an outer radius of at least 90 % of the airframe
+inner radius (not a motor mount, not a cluster). Nose and transition shoulders count as before.
+Zero-thickness couplers are left out with a note. Joints with nothing across them are listed on
+the Airframe page with "Bond as one piece" and "Add coupler".
+
 Still to do:
 - Pods, parallel boosters and tube fins (now skipped and reported).
 - Per-stage analysis after separation.

@@ -381,3 +381,69 @@ describe('OpenRocket import', () => {
     expect(j.elementKind).toBe('shoulder');
   });
 });
+
+describe('OpenRocket import: couplers modelled in other ways', () => {
+  /** Nose, transition, two 100 mm tubes. `inTransition`, `inTubeA` are subcomponent XML. */
+  const build = (inTransition: string, inTubeA: string) => `<?xml version='1.0' encoding='utf-8'?>
+<openrocket version="1.9" creator="OpenRocket 23.09"><rocket><name>Joints</name>
+  <motorconfiguration configid="c" default="true"><stage number="0" active="true"/></motorconfiguration>
+  <subcomponents><stage><name>S</name><subcomponents>
+    <nosecone><name>Nose</name><material type="bulk" density="1850.0">Fiberglass</material><length>0.3</length><thickness>0.002</thickness><shape>ogive</shape><aftradius>0.03</aftradius><aftshoulderlength>0.0</aftshoulderlength></nosecone>
+    <transition><name>Flare</name><material type="bulk" density="1850.0">Fiberglass</material><length>0.15</length><thickness>0.002</thickness><shape>conical</shape><foreradius>0.03</foreradius><aftradius>0.05</aftradius><foreshoulderlength>0.0</foreshoulderlength><aftshoulderlength>0.0</aftshoulderlength>
+      <subcomponents>${inTransition}</subcomponents></transition>
+    <bodytube><name>Tube A</name><material type="bulk" density="1850.0">Fiberglass</material><length>0.6</length><thickness>0.002</thickness><radius>0.05</radius>
+      <subcomponents>${inTubeA}</subcomponents></bodytube>
+    <bodytube><name>Tube B</name><material type="bulk" density="1850.0">Fiberglass</material><length>0.6</length><thickness>0.002</thickness><radius>0.05</radius></bodytube>
+  </subcomponents></stage></subcomponents></rocket></openrocket>`;
+  const coupler = (name: string, method: string, offset: number, len: number, t: number, radius = 'auto') =>
+    `<tubecoupler><name>${name}</name><axialoffset method="${method}">${offset}</axialoffset><material type="bulk" density="1850.0">Fiberglass</material><length>${len}</length><outerradius>${radius}</outerradius><thickness>${t}</thickness></tubecoupler>`;
+  const joint = (imp: ReturnType<typeof importOrk>, fwd: string) => runAnalysis(imp.rocket, DEFAULT_FLIGHT).structure!.joints.find((j) => j.fwdName === fwd)!;
+
+  it('a coupler inside a transition that sticks out aft becomes the coupler of the next tube', () => {
+    const imp = importOrk(build(coupler('Flare coupler', 'bottom', 0.1, 0.2, 0.002, '0.048'), ''));
+    const c = byName<Coupler>(imp, 'Flare coupler');
+    expect(c.type).toBe('coupler');
+    const host = byName<BodyTube>(imp, 'Tube A');
+    expect(c.parentId).toBe(host.id);
+    const L = layoutRocket(imp.rocket);
+    const p = L.placed.get(c.id)!;
+    expect(p.x0).toBeCloseTo(0.35, 9);
+    expect(p.x1).toBeCloseTo(0.55, 9);
+    expect(joint(imp, 'Flare').elementKind).toBe('coupler');
+  });
+
+  it('an inner tube that fills the airframe and crosses a joint is a coupler', () => {
+    const inner = `<innertube><name>Switch band</name><axialoffset method="bottom">0.1</axialoffset><material type="bulk" density="1850.0">Fiberglass</material><length>0.2</length><outerradius>0.048</outerradius><thickness>0.002</thickness></innertube>`;
+    const imp = importOrk(build('', inner));
+    const c = byName<Coupler>(imp, 'Switch band');
+    expect(c.type).toBe('coupler');
+    expect(c.outerDiameter).toBeNull(); // matches the tube's inner diameter: auto
+    expect(joint(imp, 'Tube A').elementKind).toBe('coupler');
+    expect(imp.notes.some((n) => n.text.includes('Switch band') && n.text.includes('coupler'))).toBe(true);
+  });
+
+  it('a narrow inner tube (motor mount) stays a mass even if it crosses a joint', () => {
+    const inner = `<innertube><name>Mount</name><axialoffset method="bottom">0.1</axialoffset><material type="bulk" density="1850.0">Fiberglass</material><length>0.3</length><outerradius>0.02</outerradius><thickness>0.001</thickness></innertube>`;
+    const imp = importOrk(build('', inner));
+    expect(byName<MassComponent>(imp, 'Mount').type).toBe('mass');
+    expect(joint(imp, 'Tube A').elementKind).toBe('none');
+  });
+
+  it('a zero-thickness coupler is left out with a note instead of failing the joint', () => {
+    const imp = importOrk(build('', coupler('Spacer', 'bottom', 0.1, 0.2, 0)));
+    expect(byName<Coupler>(imp, 'Spacer')).toBeUndefined();
+    expect(imp.notes.some((n) => n.level === 'skip' && n.text.includes('Spacer'))).toBe(true);
+  });
+
+  it('a bonded joint needs no coupler and does not govern', () => {
+    const imp = importOrk(build('', ''));
+    expect(joint(imp, 'Flare').status).toBe('fail');
+    const flare = byName<Transition>(imp, 'Flare');
+    const bonded = { ...imp.rocket, components: imp.rocket.components.map((c) => (c.id === flare.id ? { ...c, bondedAft: true } : c)) };
+    const S = runAnalysis(bonded, DEFAULT_FLIGHT).structure!;
+    const j = S.joints.find((x) => x.fwdName === 'Flare')!;
+    expect(j.elementKind).toBe('bonded');
+    expect(j.status).toBe('pass');
+    expect(S.governing?.name).not.toContain('Flare / Tube A');
+  });
+});

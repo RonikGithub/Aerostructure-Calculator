@@ -28,6 +28,8 @@ interface ComponentBase {
 
 export interface NoseCone extends ComponentBase {
   type: 'nosecone';
+  /** The joint at this part's aft end is bonded: this part and the next are one piece. */
+  bondedAft?: boolean;
   shape: NoseShape;
   /** Shape parameter: parabolic K' (0–1), power-series n (0–1), Haack C (0 = Von Kármán, 1/3 = LV-Haack). */
   shapeParam: number;
@@ -43,6 +45,8 @@ export interface NoseCone extends ComponentBase {
 
 export interface BodyTube extends ComponentBase {
   type: 'bodytube';
+  /** The joint at this part's aft end is bonded: this part and the next are one piece. */
+  bondedAft?: boolean;
   length: number;
   outerDiameter: number;
   wallThickness: number;
@@ -57,6 +61,8 @@ export interface BodyTube extends ComponentBase {
  */
 export interface Transition extends ComponentBase {
   type: 'transition';
+  /** The joint at this part's aft end is bonded: this part and the next are one piece. */
+  bondedAft?: boolean;
   shape: NoseShape;
   shapeParam: number;
   length: number;

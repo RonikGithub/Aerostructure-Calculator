@@ -202,6 +202,11 @@ same stress check as a tube, plus:
 - Length: about 2 calibres recommended; caution below 1.5 calibres or under half a calibre of
   overlap on one side.
 - Fasteners (screw shear, bearing, edge distance) are deliberately not checked yet; see the roadmap.
+- Bonded joints (`bondedAft` on the forward part): the two parts are one piece, so no joint element
+  is needed. The walls on both sides are already covered by the section checks; the bond itself is
+  not checked, and a bonded joint never governs.
+- A joint with nothing spanning it fails (no load path), with one-click fixes on the Airframe and
+  Structure pages: bond as one piece, or add a 2-calibre coupler sized for equal Z.
 
 ## 7a. Fin flutter (`flutter.ts`): NACA TN 4197
 

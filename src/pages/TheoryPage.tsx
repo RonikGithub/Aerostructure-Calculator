@@ -36,7 +36,6 @@ export function TheoryPage() {
       <div className="page-head">
         <div>
           <h1>Theory</h1>
-          <p>How the app turns a rocket and a flight condition into loads, stresses and margins, step by step.</p>
         </div>
       </div>
       <div className="grid grid--sidebar" style={{ gridTemplateColumns: '220px minmax(0, 1fr)' }}>
@@ -170,6 +169,9 @@ export function TheoryPage() {
           <Section id="joints" title="Couplers">
             <p>
               At a joint plane the tube wall is cut, so the whole bending moment passes through the coupler (or the nose shoulder). The coupler is checked for the same stresses as a tube. Nakka also suggests sizing it so that its section modulus is at least the tube's, <T>{String.raw`Z_{coupler} \ge Z_{tube}`}</T>. Because the coupler sits inside the tube, its wall has to be slightly thicker. A length of about two calibres is a good rule.
+            </p>
+            <p>
+              Parts made as one piece, such as two transitions laid up together or a tube and a tail cone moulded as one, can be marked as bonded. A bonded joint needs no coupler: the walls on both sides are checked as sections, and the bond itself is not checked.
             </p>
           </Section>
 

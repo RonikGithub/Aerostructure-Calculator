@@ -483,6 +483,42 @@ export function importOrk(xml: string, fileName = 'rocket.ork'): OrkImport {
     return m;
   };
 
+  // ---- couplers: anything tube-shaped that crosses a joint plane ----------
+  // OpenRocket users model joints in many ways: a tube coupler on either tube
+  // sticking out past its end, a coupler inside a transition or nose cone, or an
+  // inner tube that fits the airframe. Whatever crosses a joint carries bending.
+  const JOINT_EPS = 1e-4;
+  const spannedJoint = (top: number, bottom: number): number | null => {
+    for (let i = 0; i + 1 < stack.length; i++) {
+      const x = stack[i].top + stack[i].length;
+      if (top < x - JOINT_EPS && bottom > x + JOINT_EPS) return i;
+    }
+    return null;
+  };
+  /** Body tube next to joint i that can host a coupler, preferring the part it was modelled in. */
+  const couplerHost = (i: number, preferred: StackEntry): StackEntry | null => {
+    const sides = [stack[i], stack[i + 1]];
+    if (sides.includes(preferred) && preferred.comp.type === 'bodytube') return preferred;
+    return sides.find((e) => e.comp.type === 'bodytube') ?? null;
+  };
+  const addCoupler = (host: StackEntry, name: string, top: number, length: number, od: number | null, t: number, mat: OrkMaterial | null, massOverride: number | null) => {
+    const c: Coupler = {
+      id: newId(),
+      type: 'coupler',
+      name,
+      parentId: host.comp.id,
+      position: { ref: 'top', offset: round(top - host.top) },
+      length: round(length),
+      outerDiameter: od,
+      wallThickness: t,
+      materialId: mats.map(mat),
+      massOverride,
+    };
+    attached.push(c);
+    imported++;
+    return c;
+  };
+
   const walk = (f: Frame, parentEl: XmlElement) => {
     for (const el of child(parentEl, 'subcomponents')?.children ?? []) {
       const name = childText(el, 'name') ?? el.name;
@@ -500,7 +536,15 @@ export function importOrk(xml: string, fileName = 'rocket.ork'): OrkImport {
           const ro = r.value ?? f.innerR;
           const t = num(el, 'thickness', 0.0015);
           const { top, pos } = place(f, el, length);
-          if (f.direct && f.stack.comp.type === 'bodytube') {
+          const span = spannedJoint(top, top + length);
+          const host = span !== null ? couplerHost(span, f.stack) : null;
+          if (!(t > 0)) {
+            skip(`${name}: coupler with no wall thickness left out (it carries no load).`);
+          } else if (host && !(f.direct && f.stack.comp.type === 'bodytube' && host === f.stack)) {
+            // Modelled inside another part (or on the far tube) but crossing a joint: a structural coupler on the tube at that joint.
+            addCoupler(host, name, top, length, r.auto || Math.abs(ro - innerRadius(host)) < 2e-4 ? null : round(2 * ro), t, mat, f.massIncluded ? 0 : ov.mass);
+            notes.push({ level: 'info', text: `${name}: crosses the joint ${stack[span!].comp.name} / ${stack[span! + 1].comp.name}; checked as its coupler.` });
+          } else if (f.direct && f.stack.comp.type === 'bodytube') {
             const c: Coupler = {
               id: newId(),
               type: 'coupler',
@@ -580,7 +624,14 @@ export function importOrk(xml: string, fileName = 'rocket.ork'): OrkImport {
           const t = num(el, 'thickness', 0.001);
           const cluster = Math.max(1, childText(el, 'clusterconfiguration') && childText(el, 'clusterconfiguration') !== 'single' ? clusterCount(childText(el, 'clusterconfiguration')!) : 1);
           const { top } = place(f, el, length);
-          addMass(f, el, name, 'generic', massOf(Math.PI * (ro * ro - (ro - t) ** 2) * length * rho * cluster), length, 2 * ro);
+          const motorHere = motorFrom(el, defaultConfig);
+          // An inner tube that fills the airframe and crosses a joint is a coupler, not a motor mount.
+          const span = spannedJoint(top, top + length);
+          const host = span !== null && cluster === 1 && !motorHere && t > 0 && ro >= 0.9 * f.innerR ? couplerHost(span, f.stack) : null;
+          if (host) {
+            addCoupler(host, name, top, length, Math.abs(ro - innerRadius(host)) < 2e-4 ? null : round(2 * ro), t, mat, f.massIncluded ? 0 : ov.mass);
+            notes.push({ level: 'info', text: `${name}: inner tube that fits the airframe and crosses the joint ${stack[span!].comp.name} / ${stack[span! + 1].comp.name}; checked as its coupler.` });
+          } else addMass(f, el, name, 'generic', massOf(Math.PI * (ro * ro - (ro - t) ** 2) * length * rho * cluster), length, 2 * ro);
           childFrame = { ...f, top, length, innerR: Math.max(0, ro - t), direct: false, massIncluded: f.massIncluded || (ov.mass !== null && ov.includesChildren), ring: { inner: ro, outer: f.innerR } };
           const motor = motorFrom(el, defaultConfig);
           if (motor) addMotor(f, top, length, motor, name, cluster);

@@ -18,6 +18,8 @@ export interface Joint {
   x: number;
   fwd: Placed<StackComponent>;
   aft: Placed<StackComponent>;
+  /** The two parts are bonded into one piece (no separate joint element). */
+  bonded: boolean;
 }
 
 export interface Layout {
@@ -383,7 +385,7 @@ export function layoutRocket(rocket: Rocket): Layout {
   for (const s of stack) refDiameter = Math.max(refDiameter, stackOuterDiameter(rocket, s.c));
   if (refDiameter <= 0) refDiameter = 0.1;
   const joints: Joint[] = [];
-  for (let i = 0; i + 1 < stack.length; i++) joints.push({ x: stack[i].x1, fwd: stack[i], aft: stack[i + 1] });
+  for (let i = 0; i + 1 < stack.length; i++) joints.push({ x: stack[i].x1, fwd: stack[i], aft: stack[i + 1], bonded: !!stack[i].c.bondedAft });
   return {
     placed,
     stack,

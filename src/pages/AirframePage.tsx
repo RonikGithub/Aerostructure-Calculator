@@ -9,6 +9,7 @@ import { COMPONENT_LABEL, findComponent, isStack, MASS_KIND_LABEL, newId, NOSE_S
 import { importOrkBytes } from '../core/ork';
 import { TEMPLATES } from '../core/templates';
 import { RocketProfileView } from '../components/RocketDrawing';
+import { JointFixButtons } from '../components/JointFixButtons';
 import { Check, Field, NumberInput, QtyField, QtyInput, Sheet, SelectField, StatusBadge, UStat, useElementWidth, useUnits, Warnings } from '../components/ui';
 import { CopyLinkButton } from '../components/AppChrome';
 import { makeDesignFile, parseDesignFile, useAnalysis, useStore } from '../state/store';
@@ -359,6 +360,7 @@ function PropertyEditor({ rocket }: { rocket: Rocket }) {
   const update = useStore((s) => s.updateComponent);
   const remove = useStore((s) => s.removeComponent);
   const move = useStore((s) => s.moveComponent);
+  const setBonded = useStore((s) => s.setBonded);
   const U = useUnits();
   const c = findComponent(rocket, selectedId);
   const nameId = useId();
@@ -658,10 +660,60 @@ function PropertyEditor({ rocket }: { rocket: Rocket }) {
       break;
   }
 
+  const stack = rocket.components.filter(isStack);
+  const next = isStack(c) ? stack[stack.indexOf(c) + 1] : undefined;
   return (
     <Sheet title={c.name} sub={`${COMPONENT_LABEL[c.type]}${p ? `, station ${U.f('position', p.x0)} to ${U.f('position', p.x1)}` : ''}`} actions={header}>
       {body}
+      {isStack(c) && next && (
+        <div style={{ marginTop: 'var(--s3)' }}>
+          <Check checked={!!c.bondedAft} onChange={(v) => setBonded(c.id, v)}>
+            Bonded to {next.name} (one piece, no coupler needed)
+          </Check>
+        </div>
+      )}
       {info && <div style={{ marginTop: 'var(--s3)' }}>{info}</div>}
+    </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Joints with nothing carrying bending across them
+// ---------------------------------------------------------------------------
+
+function OpenJoints({ rocket }: { rocket: Rocket }) {
+  const res = useAnalysis();
+  const U = useUnits();
+  const open = res.structure?.joints.filter((j) => j.elementKind === 'none') ?? [];
+  if (open.length === 0) return null;
+  const layout = res.layout;
+  return (
+    <Sheet title="Joints with nothing across them" sub="Bond parts that are one piece, or add a coupler" flush>
+      <div className="table-wrap">
+        <table className="data">
+          <tbody>
+            {open.map((j) => {
+              const lj = layout.joints.find((k) => Math.abs(k.x - j.x) < 1e-9);
+              const same = lj && 'materialId' in lj.fwd.c && 'materialId' in lj.aft.c && lj.fwd.c.materialId === lj.aft.c.materialId;
+              const likely = same && lj && (lj.fwd.c.type === 'transition' || lj.aft.c.type === 'transition');
+              return (
+                <tr key={j.x}>
+                  <td>
+                    {j.fwdName} / {j.aftName}
+                    <div className="muted small">
+                      at {U.f('position', j.x)}
+                      {likely ? ', same material: likely one piece' : ''}
+                    </div>
+                  </td>
+                  <td className="l" style={{ textAlign: 'right' }}>
+                    <JointFixButtons rocket={rocket} fwdName={j.fwdName} x={j.x} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </Sheet>
   );
 }
@@ -826,6 +878,8 @@ export function AirframePage() {
       )}
 
       <OrkReport />
+
+      <OpenJoints rocket={rocket} />
 
       <div className="grid grid--sidebar" style={{ marginTop: 'var(--s4)' }}>
         <ComponentTree rocket={rocket} />

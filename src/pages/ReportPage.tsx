@@ -260,7 +260,7 @@ export function ReportPage() {
                   </td>
                   <td className="l">{j.elementName}</td>
                   <td>{U.f('moment', Math.abs(j.M))}</td>
-                  <td>{j.elementKind === 'none' ? '—' : formatSF(j.sfStrength)}</td>
+                  <td>{j.elementKind === 'none' || j.elementKind === 'bonded' ? '—' : formatSF(j.sfStrength)}</td>
                   <td>{j.elementKind === 'none' || !Number.isFinite(j.zRatio) ? '—' : `${(j.zRatio * 100).toFixed(0)} %`}</td>
                   <td className="l">
                     <StatusBadge status={j.status} />

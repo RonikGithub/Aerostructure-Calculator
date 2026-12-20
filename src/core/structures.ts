@@ -434,7 +434,7 @@ export interface JointCheck {
   x: number;
   fwdName: string;
   aftName: string;
-  elementKind: 'coupler' | 'shoulder' | 'none';
+  elementKind: 'coupler' | 'shoulder' | 'bonded' | 'none';
   elementName: string;
   elementId?: string;
   material?: Material;
@@ -463,6 +463,31 @@ export function checkJoints(rocket: Rocket, layout: Layout, cases: StationLoads[
     const tubes = [j.fwd.c, j.aft.c].filter((c): c is BodyTube => c.type === 'bodytube');
     // Loads at the joint plane, worst case selected below.
     const loads = cases.map((c) => ({ label: c.state.label, N: valueAt(c.x, c.axial, j.x), M: valueAt(c.x, c.moment, j.x) }));
+
+    if (j.bonded) {
+      const worst = loads.reduce((a, b) => (Math.abs(b.M) > Math.abs(a.M) ? b : a), loads[0] ?? { label: '', N: 0, M: 0 });
+      out.push({
+        x: j.x,
+        fwdName: j.fwd.c.name,
+        aftName: j.aft.c.name,
+        elementKind: 'bonded',
+        elementName: 'Bonded, one piece',
+        N: worst.N,
+        M: worst.M,
+        caseLabel: worst.label,
+        sfStrength: Infinity,
+        sfRequired: 0,
+        margin: Infinity,
+        zRatio: Infinity,
+        tRecommended: 0,
+        lengthCal: 0,
+        overlapFwdCal: 0,
+        overlapAftCal: 0,
+        status: 'pass',
+        notes: ['The walls on both sides are checked under Sections. The bond itself is not checked.'],
+      });
+      continue;
+    }
 
     // Find the element spanning the joint.
     let elementKind: JointCheck['elementKind'] = 'none';
@@ -530,7 +555,7 @@ export function checkJoints(rocket: Rocket, layout: Layout, cases: StationLoads[
 
     if (!sec || !mat) {
       const worst = loads.reduce((a, b) => (Math.abs(b.M) > Math.abs(a.M) ? b : a), loads[0] ?? { label: '', N: 0, M: 0 });
-      notes.push('No coupler or shoulder spans this joint, so nothing carries bending across it. Add a coupler.');
+      notes.push('No coupler or shoulder spans this joint, so nothing carries bending across it. Add a coupler, or mark the parts bonded if they are one piece.');
       out.push({
         x: j.x,
         fwdName: j.fwd.c.name,

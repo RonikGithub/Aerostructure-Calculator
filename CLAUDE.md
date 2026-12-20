@@ -99,6 +99,8 @@ docs/
 - Lengths are metres. Optional `massOverride` replaces a computed structural mass.
 - A motor is a `mass` component with `kind: 'motor'` and a `propellantMass`.
   Thrust is applied at the motor's aft end.
+- A stack part's `bondedAft: true` means it and the next stack part are one piece (no coupler needed at
+  that joint). Moving or removing stack parts clears bonds whose parts are no longer neighbours.
 - `diameter: null` means "auto": nose base matches the next part, a transition end matches
   its neighbour, a coupler's OD matches its parent tube's ID.
 - Design files are saved as JSON (`{ format: 'aerostructure-design', version, rocket, flight, settings }`).

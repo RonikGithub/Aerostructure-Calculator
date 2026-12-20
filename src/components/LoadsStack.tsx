@@ -50,7 +50,7 @@ export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, 
   const xDisp = xs.map(dx);
   const hover = hoverSI === null ? null : dx(hoverSI);
   const setHover = (x: number | null) => setHoverSI(x === null ? null : U.s('position', x));
-  const markers = layout.joints.map((j) => ({ x: dx(j.x) }));
+  const markers = layout.joints.filter((j) => !j.bonded).map((j) => ({ x: dx(j.x) }));
   const posLabel = `Station from nose tip (${U.u('position')})`;
   const hoverTitle = (x: number) => `x = ${U.f('position', U.s('position', x))}`;
 

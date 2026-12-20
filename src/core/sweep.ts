@@ -120,7 +120,7 @@ export function runAoaSweep(rocket: Rocket, layout: Layout, aero: AeroSummary, b
       }
     }
     for (const j of st.joints) {
-      if (j.elementKind === 'none') continue;
+      if (j.elementKind === 'none' || j.elementKind === 'bonded') continue;
       const s = series(`joint@${j.x.toFixed(4)}`, `Joint ${j.fwdName} / ${j.aftName}`, 'joint', j.sfRequired);
       s.sf.push(j.sfStrength);
       s.sfStrength.push(j.sfStrength);
@@ -145,7 +145,7 @@ export function runAoaSweep(rocket: Rocket, layout: Layout, aero: AeroSummary, b
     let m = Infinity;
     let by = '';
     for (const x of st.members) if (x.governing.margin < m) [m, by] = [x.governing.margin, x.name];
-    for (const x of st.joints) if (x.elementKind !== 'none' && x.margin < m) [m, by] = [x.margin, `Joint ${x.fwdName} / ${x.aftName}`];
+    for (const x of st.joints) if (x.elementKind !== 'none' && x.elementKind !== 'bonded' && x.margin < m) [m, by] = [x.margin, `Joint ${x.fwdName} / ${x.aftName}`];
     return { m, by, at };
   };
   const k = out.minMargin.findIndex((m) => m < 0);
