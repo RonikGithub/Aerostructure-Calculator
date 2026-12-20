@@ -79,7 +79,7 @@ export function LoadsStack({ rocket, layout, loads, nakka, showNakka, envelope, 
       s.push({ id: 'Nmax', label: 'Envelope', x: xDisp, y: envelope.axialMax.map((v) => U.d('force', v)), color: 'var(--ink-3)', dashed: true, width: 1, silent: true });
       s.push({ id: 'Nmin', label: 'Envelope', x: xDisp, y: envelope.axialMin.map((v) => U.d('force', v)), color: 'var(--ink-3)', dashed: true, width: 1, silent: true });
     }
-    return { s, unitKind: 'force', label: `Axial force, compression + (${U.u('force')})`, peak: { x: dx(loads.peaks.compressionAt), y: U.d('force', loads.peaks.compression) } };
+    return { s, unitKind: 'force', label: width < 560 ? `Compression + (${U.u('force')})` : `Axial force, compression + (${U.u('force')})`, peak: { x: dx(loads.peaks.compressionAt), y: U.d('force', loads.peaks.compression) } };
   };
 
   const title: Record<DiagramKind, string> = { shear: 'Shear force diagram', moment: 'Bending moment diagram', axial: 'Axial force diagram' };

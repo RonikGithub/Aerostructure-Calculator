@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, runAnalysis } from './analysis';
 import { DEFAULT_FLIGHT } from './flight';
-import { TEMPLATES, templateFlight } from './templates';
+import { TEMPLATE_ALPHA_DEG, TEMPLATES, templateFlight } from './templates';
 
 describe('example rockets', () => {
   it('have unique ids', () => {
@@ -28,11 +28,13 @@ describe('example rockets', () => {
     });
   }
 
-  it('gust-mode examples take α from the gust speed', () => {
-    const t = TEMPLATES.find((x) => x.flight.gust !== undefined)!;
-    const f = templateFlight(t, DEFAULT_FLIGHT);
-    expect(f.aoa.mode).toBe('gust');
-    expect(f.source).toBe('velocity');
-    expect(f.velocity).toBe(t.flight.velocity);
+  it('examples use the default 15° design angle of attack', () => {
+    for (const t of TEMPLATES) {
+      const f = templateFlight(t, DEFAULT_FLIGHT);
+      expect(f.source).toBe('velocity');
+      expect(f.aoa.mode).toBe('fixed');
+      expect(f.aoa.alpha).toBeCloseTo(DEFAULT_FLIGHT.aoa.alpha, 12);
+      expect((f.aoa.alpha * 180) / Math.PI).toBeCloseTo(TEMPLATE_ALPHA_DEG, 9);
+    }
   });
 });

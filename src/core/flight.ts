@@ -67,7 +67,7 @@ export const DEFAULT_FLIGHT: FlightInput = {
   burnTime: null,
   smoothing: 'medium',
   siteElevation: 0,
-  aoa: { mode: 'fixed', alpha: (5 * Math.PI) / 180, gust: 9, maxAlpha: (15 * Math.PI) / 180 },
+  aoa: { mode: 'fixed', alpha: (15 * Math.PI) / 180, gust: 9, maxAlpha: (15 * Math.PI) / 180 },
 };
 
 export function alphaFor(aoa: AoASettings, velocity: number): number {

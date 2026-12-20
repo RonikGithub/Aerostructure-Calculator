@@ -15,6 +15,9 @@ export interface Template {
   flight: Pick<FlightInput, 'velocity' | 'altitude' | 'accelG' | 'motorState'> & { alphaDeg?: number; gust?: number };
 }
 
+/** Default design angle of attack for the examples, deg (matches DEFAULT_FLIGHT). */
+export const TEMPLATE_ALPHA_DEG = 15;
+
 const DEG = Math.PI / 180;
 
 /** Template design condition -> flight input patch (velocity source). */
@@ -30,7 +33,7 @@ export function templateFlight(t: Template, current: FlightInput): FlightInput {
     aoa:
       f.gust !== undefined
         ? { ...current.aoa, mode: 'gust', gust: f.gust, maxAlpha: 15 * DEG }
-        : { ...current.aoa, mode: 'fixed', alpha: (f.alphaDeg ?? 5) * DEG },
+        : { ...current.aoa, mode: 'fixed', alpha: (f.alphaDeg ?? TEMPLATE_ALPHA_DEG) * DEG },
   };
 }
 
@@ -232,7 +235,7 @@ function liquid8in(): Rocket {
 function minDiameter54(): Rocket {
   const OD = 0.0572;
   const nose: NoseCone = {
-    id: newId(), type: 'nosecone', name: 'Nose cone (5:1 conical)', shape: 'conical', shapeParam: 0, length: 0.29, baseDiameter: null,
+    id: newId(), type: 'nosecone', name: 'Nose cone', shape: 'conical', shapeParam: 0, length: 0.29, baseDiameter: null,
     wallThickness: 0.001, materialId: 'carbon-fw', shoulderLength: 0.06, shoulderThickness: 0.001, massOverride: null,
   };
   const avbay = tube('Avionics and recovery', 0.36, OD, 0.0008, 'carbon-fw');
@@ -242,7 +245,7 @@ function minDiameter54(): Rocket {
     outerDiameter: null, wallThickness: 0.0012, materialId: 'carbon-fw', massOverride: null,
   };
   const fins: FinSet = {
-    id: newId(), type: 'finset', name: 'Swept fins (clipped delta)', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 3, rootChord: 0.17, tipChord: 0.035,
+    id: newId(), type: 'finset', name: 'Swept fins', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 3, rootChord: 0.17, tipChord: 0.035,
     span: 0.068, sweep: 0.13, thickness: 0.0024, materialId: 'carbon-fw', massOverride: null,
   };
   return {
@@ -266,17 +269,17 @@ function minDiameter54(): Rocket {
 function minDiameter98(): Rocket {
   const OD = 0.1024;
   const nose: NoseCone = {
-    id: newId(), type: 'nosecone', name: 'Nose cone (5:1 conical, tip insert)', shape: 'conical', shapeParam: 0, length: 0.51, baseDiameter: null,
-    wallThickness: 0.0015, materialId: 'carbon-fw', shoulderLength: 0.1, shoulderThickness: 0.0015, massOverride: null,
+    id: newId(), type: 'nosecone', name: 'Nose cone', shape: 'conical', shapeParam: 0, length: 0.51, baseDiameter: null,
+    wallThickness: 0.0015, materialId: 'carbon-fw', shoulderLength: 0.1, shoulderThickness: 0.0025, massOverride: null,
   };
-  const forward = tube('Recovery and avionics', 0.7, OD, 0.0012, 'carbon-fw');
-  const motorTube = tube('Motor section', 1.3, OD, 0.0012, 'carbon-fw');
+  const forward = tube('Recovery and avionics', 0.7, OD, 0.0018, 'carbon-fw');
+  const motorTube = tube('Motor section', 1.3, OD, 0.0018, 'carbon-fw');
   const coupler: Coupler = {
     id: newId(), type: 'coupler', name: 'Coupler', parentId: forward.id, position: { ref: 'bottom', offset: 0.1 }, length: 0.2,
-    outerDiameter: null, wallThickness: 0.002, materialId: 'carbon-fw', massOverride: null,
+    outerDiameter: null, wallThickness: 0.003, materialId: 'carbon-fw', massOverride: null,
   };
   const fins: FinSet = {
-    id: newId(), type: 'finset', name: 'Swept fins (clipped delta)', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 4, rootChord: 0.28, tipChord: 0.05,
+    id: newId(), type: 'finset', name: 'Swept fins', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 4, rootChord: 0.28, tipChord: 0.05,
     span: 0.085, sweep: 0.23, thickness: 0.0032, materialId: 'carbon-fw', massOverride: null,
   };
   return {
@@ -299,31 +302,31 @@ function minDiameter98(): Rocket {
 export const TEMPLATES: Template[] = [
   {
     id: 'fg4', name: '4 in fibreglass dual-deploy', description: 'Two-section high-power rocket with an avionics-bay coupler and a 75 mm motor.', build: fibreglass4in,
-    flight: { velocity: 260, altitude: 600, accelG: 12, motorState: 'burnout', alphaDeg: 5 },
+    flight: { velocity: 260, altitude: 600, accelG: 12, motorState: 'burnout' },
   },
   {
     id: 'al3', name: '3 in aluminium (Nakka-style)', description: 'Thin-walled 6061-T6 airframe with a screwed ring coupler, like Nakka\u2019s Xi rocket.', build: aluminium3in,
-    flight: { velocity: 250, altitude: 500, accelG: 15, motorState: 'burnout', alphaDeg: 5 },
+    flight: { velocity: 250, altitude: 500, accelG: 15, motorState: 'burnout' },
   },
   {
     id: 'sport54', name: '54 mm sport rocket', description: 'Single-tube rocket with vulcanised-fibre body and plywood fins.', build: simple54,
-    flight: { velocity: 150, altitude: 300, accelG: 10, motorState: 'burnout', alphaDeg: 5 },
+    flight: { velocity: 150, altitude: 300, accelG: 10, motorState: 'burnout' },
   },
   {
     id: 'fg6', name: '6 in fibreglass L3', description: 'Large three-section rocket with two couplers and a 98 mm M motor.', build: fibreglass6in,
-    flight: { velocity: 300, altitude: 900, accelG: 10, motorState: 'burnout', alphaDeg: 5 },
+    flight: { velocity: 300, altitude: 900, accelG: 10, motorState: 'burnout' },
   },
   {
     id: 'liq8', name: '8 in liquid bipropellant', description: 'Large liquid rocket: aluminium tank section and engine bay, fibreglass recovery bay, boattail.', build: liquid8in,
-    flight: { velocity: 290, altitude: 1500, accelG: 5, motorState: 'burnout', alphaDeg: 5 },
+    flight: { velocity: 290, altitude: 1500, accelG: 5, motorState: 'burnout' },
   },
   {
     id: 'md54', name: '54 mm min-diameter carbon (Mach 2)', description: 'Mass-optimised: carbon tube, conical nose, swept clipped-delta fins, motor case as airframe.', build: minDiameter54,
-    flight: { velocity: 680, altitude: 1200, accelG: 30, motorState: 'burnout', gust: 9 },
+    flight: { velocity: 680, altitude: 1200, accelG: 30, motorState: 'burnout' },
   },
   {
     id: 'md98', name: '98 mm min-diameter carbon (Mach 2.5)', description: 'Mass-optimised high-altitude rocket: carbon airframe, conical nose, four swept fins.', build: minDiameter98,
-    flight: { velocity: 820, altitude: 2500, accelG: 22, motorState: 'burnout', gust: 9 },
+    flight: { velocity: 820, altitude: 2500, accelG: 22, motorState: 'burnout' },
   },
 ];
 
