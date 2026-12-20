@@ -1000,3 +1000,24 @@ table.kv.kv--pad td:last-child {
 .paper-fig__tip-x { font-weight: 600; margin-bottom: 2px; }
 .paper-fig__tip-row { display: grid; grid-template-columns: 10px 1fr auto; gap: 6px; align-items: center; }
 .paper-fig__sw { width: 10px; height: 2px; }
+
+/* Proof-test setup drawings */
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--s4);
+}
+.proof-panel {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: var(--s3);
+  background: var(--sheet);
+}
+.proof-panel__title {
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  margin-bottom: var(--s2);
+}
+.proof-panel .result-line:last-child {
+  border-bottom: 0;
+}

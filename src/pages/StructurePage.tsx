@@ -1,6 +1,8 @@
 import type { JointCheck, MemberCheck } from '../core/structures';
 import { FAILURE_MODE_LABEL } from '../core/structures';
 import { ALIGNED_MARGIN, Plot } from '../components/Plot';
+import { useState } from 'react';
+import { ProofTestDrawings } from '../components/ProofTestDrawing';
 import { RocketStrip } from '../components/RocketDrawing';
 import { formatMargin, formatSF, NumberInput, Segmented, Sheet, StatusBadge, StatusIcon, Tex, UStat, useElementWidth, useUnits, Warnings } from '../components/ui';
 import { useAnalysis, useStore } from '../state/store';
@@ -183,6 +185,26 @@ function MemberDetail({ m }: { m: MemberCheck }) {
       </div>
       {m.notes.length > 0 && <div className="small muted" style={{ marginTop: 'var(--s2)' }}>{m.notes.join(' ')}</div>}
     </div>
+  );
+}
+
+function ProofSetup({ tubes, proofFactor }: { tubes: MemberCheck[]; proofFactor: number }) {
+  const [id, setId] = useState<string>(tubes[0]?.id ?? '');
+  const m = tubes.find((t) => t.id === id) ?? tubes[0];
+  if (!m) return null;
+  return (
+    <details className="details" style={{ borderTop: '1px solid var(--rule)' }}>
+      <summary style={{ padding: '0 var(--s4)' }}>Test setup drawings</summary>
+      <div style={{ padding: '0 var(--s4) var(--s4)' }}>
+        {tubes.length > 1 && (
+          <div style={{ marginBottom: 'var(--s3)' }}>
+            <Segmented label="Tube" value={m.id} options={tubes.map((t) => ({ value: t.id, label: t.name }))} onChange={setId} />
+          </div>
+        )}
+        <ProofTestDrawings m={m} proofFactor={proofFactor} />
+        <p className="footnote">Schematic, not to scale. Span = tube length, supports at the tube ends. Load slowly to the proof value and hold.</p>
+      </div>
+    </details>
   );
 }
 
@@ -404,6 +426,7 @@ export function StructurePage() {
             </tbody>
           </table>
         </div>
+        <ProofSetup tubes={tubes.filter((t) => t.proof)} proofFactor={proofFactor} />
       </Sheet>
     </div>
   );
