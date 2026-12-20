@@ -1370,3 +1370,10 @@ table.kv.kv--pad td:last-child {
   color: var(--accent-ink);
   margin: 0 0 var(--s2);
 }
+
+/* Long text cells (material names) wrap instead of widening the table */
+table.data td.cell-wrap {
+  white-space: normal;
+  min-width: 120px;
+  max-width: 200px;
+}

@@ -138,7 +138,8 @@ docs/
    (`dN/dx ∝ dS/dx`), so the CP falls where Barrowman puts it. Transitions use the same
    distribution, `CNα = 2ΔS/A_ref` (negative for a boattail). Fins use Barrowman's
    formula with body interference `1 + f·R/(s+R)`, `f = 1` for 3–4 fins and 0.5 for 6.
-   Optional body lift (Galejs, `K = 1.1`) and subsonic compressibility (Diederich/Prandtl–Glauert).
+   Optional body lift (Galejs, `K = 1.1`) and fin Mach effects: subsonic compressibility
+   (Diederich/Prandtl–Glauert) to M 0.9, linear supersonic (Ackeret) fins from M 1.5, blended between.
 2. **Inertia relief (Nakka RD_body Fig. 2–3).** The rocket is a free body. Aero normal
    forces are reacted by lateral acceleration `a_n = ΣN/m` and pitch acceleration
    `θ̈ = M_cg/I`, applied to the real mass distribution (detailed method).
@@ -154,7 +155,9 @@ docs/
    with the linear interaction `R_c + R_b ≤ 1`. Euler column buckling per tube is a secondary check.
 7. **Couplers (RD_body Eq. 15–16).** Coupler section modulus must be at least the tube's,
    length about 2 calibres. Fastener (screw) checks are intentionally left out for now.
-8. **Equivalent axial load and proof test.** `P_eq = N + M·c·A/I` (thin wall: `N + 2M/R`),
+8. **Fin flutter (NACA TN 4197).** Martin's flutter boundary, worst flight state per fin set,
+   pass when `V_f ≥ 1.15 V` (MIL-A-8870C margin). Default design α is 12°.
+9. **Equivalent axial load and proof test.** `P_eq = N + M·c·A/I` (thin wall: `N + 2M/R`),
    proof load = `P_eq × proof factor`; three- and four-point bend test forces from `M_max`.
 
 ## Roadmap pointers

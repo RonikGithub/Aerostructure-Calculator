@@ -16,7 +16,7 @@ export interface Template {
 }
 
 /** Default design angle of attack for the examples, deg (matches DEFAULT_FLIGHT). */
-export const TEMPLATE_ALPHA_DEG = 15;
+export const TEMPLATE_ALPHA_DEG = 12;
 
 const DEG = Math.PI / 180;
 
@@ -60,7 +60,7 @@ function fibreglass4in(): Rocket {
   };
   const fins: FinSet = {
     id: newId(), type: 'finset', name: 'Fins', parentId: lower.id, position: { ref: 'bottom', offset: 0 }, count: 3, rootChord: 0.2, tipChord: 0.08,
-    span: 0.11, sweep: 0.1, thickness: 0.0032, materialId: 'g10', massOverride: null,
+    span: 0.11, sweep: 0.1, thickness: 0.0048, materialId: 'g10', massOverride: null,
   };
   const m = (parentId: string, name: string, kind: MassComponent['kind'], mass: number, length: number, ref: 'top' | 'middle' | 'bottom', offset: number, extra: Partial<MassComponent> = {}): MassComponent => ({
     id: newId(), type: 'mass', name, parentId, position: { ref, offset }, length, diameter: null, mass, kind, propellantMass: 0, ...extra,
@@ -157,7 +157,7 @@ function fibreglass6in(): Rocket {
   };
   const fins: FinSet = {
     id: newId(), type: 'finset', name: 'Fins', parentId: booster.id, position: { ref: 'bottom', offset: -0.02 }, count: 3, rootChord: 0.33, tipChord: 0.1,
-    span: 0.16, sweep: 0.2, thickness: 0.0048, materialId: 'g10', massOverride: null,
+    span: 0.15, sweep: 0.2, thickness: 0.0064, materialId: 'g10', massOverride: null,
   };
   return {
     name: '6 in fibreglass L3',
@@ -246,7 +246,7 @@ function minDiameter54(): Rocket {
   };
   const fins: FinSet = {
     id: newId(), type: 'finset', name: 'Swept fins', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 3, rootChord: 0.17, tipChord: 0.035,
-    span: 0.068, sweep: 0.13, thickness: 0.0024, materialId: 'carbon-fw', massOverride: null,
+    span: 0.068, sweep: 0.13, thickness: 0.003, materialId: 'carbon-fw', massOverride: null,
   };
   return {
     name: '54 mm min-diameter carbon (Mach 2)',
@@ -280,7 +280,7 @@ function minDiameter98(): Rocket {
   };
   const fins: FinSet = {
     id: newId(), type: 'finset', name: 'Swept fins', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 4, rootChord: 0.28, tipChord: 0.05,
-    span: 0.085, sweep: 0.23, thickness: 0.0032, materialId: 'carbon-fw', massOverride: null,
+    span: 0.085, sweep: 0.23, thickness: 0.004, materialId: 'carbon-fw', massOverride: null,
   };
   return {
     name: '98 mm min-diameter carbon (Mach 2.5)',
@@ -321,7 +321,7 @@ function minDiameter75Mach3(): Rocket {
   // Tip trailing edge sits (sweep + tip) − root = FIN_OVERHANG aft of the root trailing edge, past the tail.
   const fins: FinSet = {
     id: newId(), type: 'finset', name: 'Swept fins', parentId: motorTube.id, position: { ref: 'bottom', offset: 0 }, count: 3, rootChord: FIN_ROOT, tipChord: FIN_TIP,
-    span: FIN_SPAN, sweep: FIN_ROOT - FIN_TIP + FIN_OVERHANG, thickness: 0.0032, materialId: 'carbon-fw', massOverride: null,
+    span: FIN_SPAN, sweep: FIN_ROOT - FIN_TIP + FIN_OVERHANG, thickness: 0.0048, materialId: 'carbon-fw', massOverride: null,
   };
   return {
     name: '75 mm min-diameter carbon (Mach 3+)',

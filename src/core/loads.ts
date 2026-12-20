@@ -252,11 +252,6 @@ export function computeStationLoads(rocket: Rocket, layout: Layout, state: Fligh
   if (Math.abs(state.alpha) > (10 * Math.PI) / 180) {
     warnings.push(`Angle of attack ${((state.alpha * 180) / Math.PI).toFixed(1)}° in "${state.label}" exceeds the 10° limit of the Barrowman method.`);
   }
-  if (state.mach > 0.9) {
-    warnings.push(
-      `Mach ${state.mach.toFixed(2)} in "${state.label}": Barrowman is a subsonic method and becomes unconservative above Mach 1 (Nakka). Use larger margins.`,
-    );
-  }
 
   return {
     state,

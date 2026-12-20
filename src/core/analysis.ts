@@ -5,7 +5,8 @@
  */
 
 import type { AeroOptions, AeroSummary, DragDistribution, DragModel } from './aero';
-import { barrowman, DEFAULT_AERO_OPTIONS } from './aero';
+import { barrowman, DEFAULT_AERO_OPTIONS, FIN_SUPERSONIC_MIN_MACH } from './aero';
+import { atmosphere } from './atmosphere';
 import type { FlightHistory, FlightInput } from './flight';
 import { designState, historyStates, processFlight } from './flight';
 import type { Layout } from './geometry';
@@ -162,6 +163,33 @@ export function validateRocket(rocket: Rocket): string[] {
   return errors;
 }
 
+/** Turbulent recovery factor, r ≈ Pr^(1/3) (Anderson, Hypersonic and High-Temperature Gas Dynamics). */
+const RECOVERY_FACTOR = 0.89;
+
+/** Above-subsonic warnings: fin method in use and aerodynamic heating. */
+function machWarnings(states: FlightState[], flight: FlightInput, settings: AnalysisSettings): string[] {
+  const out: string[] = [];
+  if (states.length === 0) return out;
+  const s = states.reduce((a, b) => (b.mach > a.mach ? b : a), states[0]);
+  const M = s.mach;
+  if (M <= 0.9) return out;
+  if (!settings.aero.compressibility) {
+    out.push(`Mach ${M.toFixed(2)}: Mach effects on fin lift are switched off, so fin forces use the incompressible Barrowman value. Barrowman is a subsonic method (Nakka).`);
+  } else if (M < FIN_SUPERSONIC_MIN_MACH) {
+    out.push(`Mach ${M.toFixed(2)} is transonic: fin lift and CP are blended between subsonic Barrowman (Mach 0.9) and supersonic linear theory (Mach 1.5). Transonic loads are uncertain: use larger margins.`);
+  } else {
+    out.push(`Mach ${M.toFixed(2)}: fins use linearised supersonic (Ackeret) theory, which ignores tip losses and shock interaction. The nose and body keep slender-body values. Treat supersonic loads and CP as approximate.`);
+  }
+  if (M >= 2) {
+    const T = atmosphere((s.altitude ?? flight.altitude) + flight.siteElevation).T;
+    const Tr = T * (1 + RECOVERY_FACTOR * 0.2 * M * M);
+    out.push(
+      `Mach ${M.toFixed(2)}: skin recovery temperature about ${Math.round(Tr)} K (${Math.round(Tr - 273.15)} °C). Material allowables are room-temperature values; resins soften near 120–180 °C. Check heating and use hot allowables.`,
+    );
+  }
+  return out;
+}
+
 export function runAnalysis(rocket: Rocket, flight: FlightInput, settings: AnalysisSettings = DEFAULT_SETTINGS): AnalysisResult {
   const layout = layoutRocket(rocket);
   const warnings: string[] = [];
@@ -222,6 +250,8 @@ export function runAnalysis(rocket: Rocket, flight: FlightInput, settings: Analy
       }
     }
   }
+  warnings.push(...machWarnings(states, flight, settings));
+
   let designIndex = 0;
   for (let i = 0; i < cases.length; i++) if (Math.abs(cases[i].peaks.moment) > Math.abs(cases[designIndex].peaks.moment)) designIndex = i;
 

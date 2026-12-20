@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { atmosphere } from './atmosphere';
-import { barrowman, dragCoefficient, finsetCna, normalForceLoads } from './aero';
-import { finCpFromRootLE, layoutRocket, noseProperties } from './geometry';
+import { barrowman, dragCoefficient, finCpAt, finMac, finsetCna, finsetCnaSupersonic, normalForceLoads } from './aero';
+import { finArea, finCpFromRootLE, layoutRocket, noseProperties } from './geometry';
 import { computedComponentMass } from './mass';
 import type { BodyTube, FinSet, NoseCone, Rocket, Transition } from './model';
 
@@ -66,14 +66,43 @@ describe('Barrowman fins', () => {
     expect(ratio).toBeCloseTo((6 / 4) * (k6 / k4), 10);
   });
 
-  it('compressibility raises fin lift, clamped at Mach 0.9', () => {
+  it('compressibility raises fin lift up to Mach 0.9', () => {
     const a = finsetCna(fin, 0.05, 0.1, 0.0, true);
     const b = finsetCna(fin, 0.05, 0.1, 0.7, true);
     const c = finsetCna(fin, 0.05, 0.1, 0.9, true);
-    const d = finsetCna(fin, 0.05, 0.1, 1.5, true);
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);
-    expect(d).toBeCloseTo(c, 12);
+  });
+
+  it('supersonic fins: Ackeret flat-plate slope 4/√(M² − 1), 2.309 per rad at Mach 2 (Anderson, Modern Compressible Flow, Eq. 4.32)', () => {
+    const R = 0.05;
+    const d = 0.1;
+    const K = 1 + R / (fin.span + R);
+    const Aref = (Math.PI * d * d) / 4;
+    const panel = 4 / Math.sqrt(3);
+    expect(panel).toBeCloseTo(2.309, 3);
+    expect(finsetCnaSupersonic(fin, R, d, 2)).toBeCloseTo((K * (fin.count / 2) * panel * finArea(fin)) / Aref, 10);
+    expect(finsetCna(fin, R, d, 2, true)).toBeCloseTo(finsetCnaSupersonic(fin, R, d, 2), 12);
+  });
+
+  it('fin lift is continuous through the transonic blend (Mach 0.9 to 1.5)', () => {
+    const R = 0.05;
+    const at = (M: number) => finsetCna(fin, R, 0.1, M, true);
+    expect(at(0.9 + 1e-9)).toBeCloseTo(at(0.9), 6);
+    expect(at(1.5 - 1e-9)).toBeCloseTo(at(1.5), 6);
+    expect(at(1.2)).toBeCloseTo((at(0.9) + at(1.5)) / 2, 6);
+  });
+
+  it('with Mach effects off, fin lift is the incompressible value at any Mach', () => {
+    expect(finsetCna(fin, 0.05, 0.1, 3, false)).toBeCloseTo(finsetCna(fin, 0.05, 0.1, 0, false), 12);
+  });
+
+  it('supersonic fin CP sits at the mid-chord of the mean aerodynamic chord', () => {
+    const { mac, xLE } = finMac(fin);
+    expect(finCpAt(fin, 3, true)).toBeCloseTo(xLE + mac / 2, 12);
+    expect(finCpAt(fin, 0.5, true)).toBeCloseTo(finCpFromRootLE(fin), 12);
+    const rect = { ...fin, rootChord: 0.1, tipChord: 0.1, sweep: 0 };
+    expect(finMac(rect).mac).toBeCloseTo(0.1, 12);
   });
 
   it('fin CP for a rectangular fin is at the quarter chord... of the mean: (1/6)(2C − C/2) = C/4', () => {

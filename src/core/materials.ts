@@ -15,6 +15,8 @@ export interface Material {
   E: number;
   /** Poisson's ratio */
   nu: number;
+  /** In-plane shear modulus, Pa (fin flutter). When absent, E / (2(1 + ν)). */
+  G?: number;
   /** Density, kg/m³ */
   density: number;
   /** Compressive yield strength (or compressive allowable for non-metals), Pa */
@@ -178,11 +180,12 @@ export const MATERIALS: Material[] = [
     category: 'composite',
     E: 18.6 * GPa,
     nu: 0.12,
+    G: 3.0 * GPa,
     density: 1850,
     yieldStrength: 240 * MPa,
     ultimateStrength: 310 * MPa,
     bearingStrength: 340 * MPa,
-    notes: 'Typical fin material.',
+    notes: 'Typical fin material. Shear modulus (3 GPa) is a conservative laminate value: use supplier data for flutter.',
   },
   {
     id: 'birch-ply',
@@ -190,6 +193,7 @@ export const MATERIALS: Material[] = [
     category: 'wood',
     E: 9 * GPa,
     nu: 0.3,
+    G: 0.6 * GPa,
     density: 680,
     yieldStrength: 30 * MPa,
     ultimateStrength: 40 * MPa,
@@ -203,6 +207,7 @@ export const MATERIALS: Material[] = [
     category: 'wood',
     E: 3 * GPa,
     nu: 0.3,
+    G: 0.15 * GPa,
     density: 160,
     yieldStrength: 8 * MPa,
     ultimateStrength: 12 * MPa,
@@ -213,6 +218,11 @@ export const MATERIALS: Material[] = [
 ];
 
 const BY_ID = new Map(MATERIALS.map((m) => [m.id, m]));
+
+/** In-plane shear modulus for fin flutter, Pa. */
+export function shearModulus(m: Material): number {
+  return m.G ?? m.E / (2 * (1 + m.nu));
+}
 
 export function getMaterial(id: string, custom: Material[] = []): Material {
   const c = custom.find((m) => m.id === id);

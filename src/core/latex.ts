@@ -6,11 +6,12 @@
  */
 
 import type { AnalysisResult } from './analysis';
-import { compressibilityBeta } from './aero';
+import { compressibilityBeta, finInterference, finMac, finRegime, finsetCna, finsetCnaSupersonic, FIN_SUBSONIC_MAX_MACH, FIN_SUPERSONIC_MIN_MACH } from './aero';
+import { FLUTTER_DN_RATIO } from './flutter';
 import type { FigureSpec } from './figures';
 import { figurePgfplots, sweepFigures, texColorDefs, texEscape } from './figures';
 import type { FlightInput } from './flight';
-import { finMidChordLength, stackEndDiameters } from './geometry';
+import { finArea, finCpFromRootLE, finMidChordLength, stackEndDiameters } from './geometry';
 import { componentMass } from './mass';
 import { getMaterial } from './materials';
 import type { FinSet, Rocket } from './model';
@@ -214,22 +215,43 @@ export function latexReport({ rocket, flight, settings, res, sweep, date }: Late
     T`The nose has $(C_{N\alpha})_N = 2\,(d_\text{base}/d)^2$ per radian, distributed by slender-body theory $\mathrm{d}N/\mathrm{d}x = 2 q\alpha\,\mathrm{d}S/\mathrm{d}x$; transitions take $(C_{N\alpha})_T = 2(S_\text{aft} - S_\text{fore})/A_\text{ref}$ the same way.`,
   );
   const fins = rocket.components.filter((p): p is FinSet => p.type === 'finset');
+  const reg = finRegime(st.mach, settings.aero.compressibility);
   for (const f of fins) {
     const parent = rocket.components.find((p) => p.id === f.parentId);
     const R = parent && isStack(parent) ? stackEndDiameters(rocket, parent).aft / 2 : d / 2;
     const s = f.span;
     const l = finMidChordLength(f);
-    const K = 1 + ((f.count <= 4 ? 1 : 0.5) * R) / (s + R);
-    const beta = settings.aero.compressibility ? compressibilityBeta(st.mach) : 1;
+    const K = finInterference(f, R);
+    const Msub = reg.regime === 'subsonic' ? st.mach : FIN_SUBSONIC_MAX_MACH;
+    const beta = settings.aero.compressibility ? compressibilityBeta(Msub) : 1;
     const term = (beta * 2 * l) / (f.rootChord + f.tipChord);
-    const cna = (K * 4 * f.count * (s / d) ** 2) / (1 + Math.sqrt(1 + term * term));
+    const cnaSub = (K * 4 * f.count * (s / d) ** 2) / (1 + Math.sqrt(1 + term * term));
     push(
       T`For ${esc(f.name)} ($n = ${f.count}$, $s = ${n(s * 1000, 1)}$\,mm, $C_r = ${n(f.rootChord * 1000, 1)}$\,mm, $C_t = ${n(f.tipChord * 1000, 1)}$\,mm, mid-chord length $l_m = ${n(l * 1000, 1)}$\,mm, body radius $R = ${n(R * 1000, 1)}$\,mm):`,
       T`\begin{align}`,
-      T`K_{fb} &= 1 + \frac{${f.count <= 4 ? '' : '0.5\\,'}R}{s + R} = ${n(K, 4)}, \qquad \beta = \sqrt{1 - M^2} = ${n(beta, 4)}${settings.aero.compressibility ? '' : '\\ (\\text{not applied})'},\\`,
-      T`(C_{N\alpha})_F &= K_{fb}\,\frac{4n\,(s/d)^2}{1 + \sqrt{1 + \left(\dfrac{2\beta l_m}{C_r + C_t}\right)^2}} = ${n(K, 4)} \times \frac{4 \cdot ${f.count}\,(${n(s / d, 4)})^2}{1 + \sqrt{1 + (${n(term, 4)})^2}} = ${n(cna, 4)}.`,
+      T`K_{fb} &= 1 + \frac{${f.count <= 4 ? '' : '0.5\\,'}R}{s + R} = ${n(K, 4)}, \qquad \beta = \sqrt{1 - M^2} = ${n(beta, 4)}${settings.aero.compressibility ? (reg.regime === 'subsonic' ? '' : `\\ (M = ${n(FIN_SUBSONIC_MAX_MACH, 1)})`) : '\\ (\\text{not applied})'},\\`,
+      T`(C_{N\alpha})_{F,\text{sub}} &= K_{fb}\,\frac{4n\,(s/d)^2}{1 + \sqrt{1 + \left(\dfrac{2\beta l_m}{C_r + C_t}\right)^2}} = ${n(K, 4)} \times \frac{4 \cdot ${f.count}\,(${n(s / d, 4)})^2}{1 + \sqrt{1 + (${n(term, 4)})^2}} = ${n(cnaSub, 4)}.`,
       T`\end{align}`,
     );
+    if (reg.regime !== 'subsonic') {
+      const Msup = Math.max(st.mach, FIN_SUPERSONIC_MIN_MACH);
+      const bs = Math.sqrt(Msup * Msup - 1);
+      const Sf = finArea(f);
+      const cnaSup = finsetCnaSupersonic(f, R, d, Msup);
+      const { mac, xLE } = finMac(f);
+      push(
+        T`Above Mach ${n(FIN_SUPERSONIC_MIN_MACH, 1)} each panel follows linearised supersonic (Ackeret) thin-plate theory, $C_{N\alpha} = 4/\sqrt{M^2 - 1}$ on its own area $S_F = \SI{${n(Sf * 1e4, 3)}}{\centi\metre\squared}$, with $n/2$ effective panels and the CP at the mid-chord of the mean aerodynamic chord ($\bar c = ${n(mac * 1000, 1)}$\,mm, leading edge ${n(xLE * 1000, 1)}\,mm aft of the root LE):`,
+        T`\begin{equation}`,
+        T`(C_{N\alpha})_{F,\text{sup}} = K_{fb}\,\frac{n}{2}\,\frac{4}{\sqrt{M^2 - 1}}\,\frac{S_F}{A_\text{ref}} = ${n(K, 4)} \times \frac{${f.count}}{2} \times \frac{4}{${n(bs, 4)}} \times \frac{${n(Sf * 1e4, 3)}}{${n(A * 1e4, 3)}} = ${n(cnaSup, 4)}${reg.regime === 'transonic' ? `\\quad (M = ${n(Msup, 1)})` : ''}.`,
+        T`\end{equation}`,
+      );
+      if (reg.regime === 'transonic') {
+        const cna = finsetCna(f, R, d, st.mach, true);
+        push(
+          T`At $M = ${n(st.mach, 3)}$ the two are blended linearly between Mach ${n(FIN_SUBSONIC_MAX_MACH, 1)} and ${n(FIN_SUPERSONIC_MIN_MACH, 1)} (weight $w = ${n(reg.w, 3)}$ on the supersonic value): $(C_{N\alpha})_F = ${n(cnaSub, 4)} + ${n(reg.w, 3)}\,(${n(cnaSup, 4)} - ${n(cnaSub, 4)}) = ${n(cna, 4)}$. The CP is blended the same way between Barrowman's ${n(finCpFromRootLE(f) * 1000, 1)}\,mm and ${n((xLE + mac / 2) * 1000, 1)}\,mm aft of the root LE.`,
+        );
+      }
+    }
   }
   const nfRows = c.normal.breakdown.map((b) => {
     const con = res.aero.contributions.find((x) => x.id === b.componentId && x.kind === b.kind);
@@ -341,6 +363,27 @@ export function latexReport({ rocket, flight, settings, res, sweep, date }: Late
     ),
     '',
   );
+
+  // ---- flutter ----
+  if (S.flutter.length) {
+    push(
+      T`\section{Fin flutter (NACA TN 4197)}`,
+      T`Martin's flutter boundary, with $D_N/p_0 = 24\varepsilon\gamma/\pi = ${n(FLUTTER_DN_RATIO, 3)}$ ($\varepsilon = 0.25$, $\gamma = 1.4$), panel aspect ratio $\mathit{AR} = s^2/S$, taper $\lambda = C_t/C_r$, thickness ratio $t/c$ on the root chord, in-plane shear modulus $G$ and local static pressure $p = 2q/(\gamma M^2)$:`,
+      T`\begin{equation}`,
+      T`V_f = a\,\sqrt{\frac{G}{\dfrac{D_N}{p_0}\,p\,\dfrac{\mathit{AR}^3\,(\lambda + 1)}{2\,(\mathit{AR} + 2)\,(t/c)^3}}}, \qquad \frac{V_f}{V} \ge ${n(settings.structure.flutterFactor ?? 1.15, 2)}.`,
+      T`\end{equation}`,
+    );
+    for (const f of S.flutter) {
+      const r = f.ratios;
+      const X = FLUTTER_DN_RATIO * f.pressure * r.AR ** 3 * (r.lambda + 1) / (2 * (r.AR + 2) * r.tOverC ** 3);
+      push(
+        T`For ${esc(f.name)} (${esc(f.materialName)}, $G = \SI{${n(f.G / 1e9, 3)}}{\giga\pascal}$, $\mathit{AR} = ${n(r.AR, 3)}$, $\lambda = ${n(r.lambda, 3)}$, $t/c = ${n(r.tOverC, 4)}$) at ${esc(f.label)} ($M = ${n(f.mach, 3)}$, $p = \SI{${n(f.pressure / 1000, 3)}}{\kilo\pascal}$):`,
+        T`\begin{equation}`,
+        T`\frac{V_f}{a} = \sqrt{\frac{${n(f.G / 1e9, 3)}\times10^{9}}{${n(X / 1e9, 4)}\times10^{9}}} = ${n(f.flutterMach, 3)}${f.flutterVelocity !== null ? `, \\qquad V_f = \\SI{${n(f.flutterVelocity, 0)}}{\\metre\\per\\second}` : ''}, \qquad \frac{V_f}{V} = ${n(f.ratio, 3)}, \quad \text{margin } ${margin(f.margin)}.`,
+        T`\end{equation}`,
+      );
+    }
+  }
 
   // ---- 9. sizing and proof ----
   const pf = settings.structure.proofFactor;

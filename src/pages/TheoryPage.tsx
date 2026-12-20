@@ -11,6 +11,7 @@ const SECTIONS: Array<{ id: string; title: string }> = [
   { id: 'stress', title: 'Stresses and factor of safety' },
   { id: 'buckling', title: 'Buckling' },
   { id: 'joints', title: 'Couplers' },
+  { id: 'flutter', title: 'Fin flutter' },
   { id: 'proof', title: 'Equivalent load and proof testing' },
   { id: 'flight-data', title: 'Using flight data' },
   { id: 'limits', title: 'Assumptions and limits' },
@@ -86,7 +87,14 @@ export function TheoryPage() {
             </p>
             <B>{String.raw`(C_{N\alpha})_F = K_{fb}\;\frac{4n\left(\frac{s}{d}\right)^2}{1 + \sqrt{1 + \left(\frac{2\beta l}{C_r + C_t}\right)^2}}, \qquad K_{fb} = 1 + \frac{f\,R}{s + R}`}</B>
             <p>
-              <T>{String.raw`K_{fb}`}</T> accounts for the extra lift where the fins meet the body (<T>f = 1</T> for three or four fins, 0.5 for six or more). <T>{String.raw`\beta = \sqrt{1 - M^2}`}</T> is an optional subsonic compressibility correction, held at its Mach 0.9 value above that. The fin force acts at Barrowman's fin CP.
+              <T>{String.raw`K_{fb}`}</T> accounts for the extra lift where the fins meet the body (<T>f = 1</T> for three or four fins, 0.5 for six or more). <T>{String.raw`\beta = \sqrt{1 - M^2}`}</T> is an optional subsonic compressibility correction, used up to Mach 0.9. The fin force acts at Barrowman's fin CP.
+            </p>
+            <p>
+              <strong>Supersonic fins.</strong> Above Mach 1.5 each fin panel is treated as a thin flat plate in linearised supersonic flow (Ackeret). Its lift slope on its own area <T>{String.raw`S_F`}</T> is <T>{String.raw`4/\sqrt{M^2 - 1}`}</T>, and the fin set gives
+            </p>
+            <B>{String.raw`(C_{N\alpha})_F = K_{fb}\;\frac{n}{2}\;\frac{4}{\sqrt{M^2 - 1}}\;\frac{S_F}{A}`}</B>
+            <p>
+              with the CP at the mid-chord of the mean aerodynamic chord, where a flat plate's lift acts in supersonic flow. Between Mach 0.9 and 1.5 neither method holds, so the fin lift and CP are blended linearly from one to the other. The theory ignores tip losses and shock interaction, and the nose and body keep their slender-body values, so supersonic loads and CP are approximate. Above Mach 2 the app also estimates the skin recovery temperature, <T>{String.raw`T_r = T\,(1 + 0.89 \cdot 0.2\,M^2)`}</T>, because composite resins lose strength well below it.
             </p>
             <p>
               <strong>Body lift.</strong> At larger angles a long body also carries some lift. The optional Galejs term adds <T>{String.raw`C_N = K\,(A_{plan}/A)\,\alpha^2`}</T>, with <T>K = 1.1</T>, at the centroid of the body's side area. It is small below a few degrees.
@@ -165,6 +173,16 @@ export function TheoryPage() {
             </p>
           </Section>
 
+          <Section id="flutter" title="Fin flutter">
+            <p>
+              A thin fin can twist and bend in a self-feeding oscillation above a critical speed. The app uses Martin's boundary from NACA TN 4197, the standard estimate for rocket fins:
+            </p>
+            <B>{String.raw`V_f = a\,\sqrt{\frac{G}{\dfrac{D_N}{p_0}\,p\,\dfrac{AR^3\,(\lambda + 1)}{2\,(AR + 2)\,(t/c)^3}}}, \qquad \frac{D_N}{p_0} = \frac{24\,\varepsilon\,\gamma}{\pi} = 2.674`}</B>
+            <p>
+              <T>G</T> is the in-plane shear modulus of the fin material, <T>{String.raw`AR = s^2/S`}</T> the panel aspect ratio, <T>{String.raw`\lambda = C_t/C_r`}</T> the taper ratio, <T>t/c</T> the thickness over the root chord, and <T>p</T>, <T>a</T> the local pressure and speed of sound (<T>{String.raw`\varepsilon = 0.25`}</T>, <T>{String.raw`\gamma = 1.4`}</T>). The flutter speed rises with <T>{String.raw`(t/c)^{3/2}`}</T> and <T>{String.raw`\sqrt{G}`}</T> and falls with pressure, so the worst point is usually fast flight at low altitude. Every flight state is checked, and the fin set passes when <T>{String.raw`V_f`}</T> is at least the flutter factor times the flight speed (default 1.15, the 15 % airspeed margin of MIL-A-8870C). The formula assumes a flat plate clamped at the root: fillets, tip-to-tip layups and fin cans make real fins stiffer.
+            </p>
+          </Section>
+
           <Section id="proof" title="Equivalent load and proof testing">
             <p>
               Flight combines compression and bending. The <em>equivalent axial load</em> is the pure compression that gives the same peak wall stress:
@@ -186,8 +204,8 @@ export function TheoryPage() {
 
           <Section id="limits" title="Assumptions and limits">
             <ul>
-              <li>Quasi-static loads. Dynamic effects (gust response, flutter, deployment shock, landing) are not included.</li>
-              <li>Barrowman normal force is valid for small α (below about 10°) and subsonic speed. Above Mach 0.9 or 10° the app keeps calculating but shows a warning.</li>
+              <li>Quasi-static loads. Dynamic effects (gust response, deployment shock, landing) are not included. Fin flutter is estimated with NACA TN 4197.</li>
+              <li>Barrowman normal force is valid for small α (below about 10°) and subsonic speed. Above Mach 0.9 the fins switch to a transonic blend and then supersonic linear theory, and the app shows a warning; above 10° it keeps calculating with a warning.</li>
               <li>Tubes are thin-walled, round and isotropic. Composite and paper properties are typical values. Use coupon test data for real designs.</li>
               <li>The nose cone is checked for strength at its local radius only, not for buckling.</li>
               <li>Joint checks assume the coupler or shoulder carries the full moment. Fasteners are not checked.</li>
@@ -211,6 +229,9 @@ export function TheoryPage() {
               <li>E. F. Bruhn, Analysis and Design of Flight Vehicle Structures, Jacobs, 1973.</li>
               <li>U.S. Standard Atmosphere, 1976, NOAA/NASA/USAF.</li>
               <li>R. Galejs, Wind instability: what Barrowman left out, Sport Rocketry, 1999.</li>
+              <li>D. J. Martin, Summary of flutter experiences as a guide to the preliminary design of lifting surfaces on missiles, NACA TN 4197, 1958.</li>
+              <li>J. Ackeret, Air forces on airfoils moving faster than sound, NACA TM 317, 1925. See also J. D. Anderson, Modern Compressible Flow.</li>
+              <li>MIL-A-8870C, Airplane strength and rigidity: vibration, flutter and divergence, 1993.</li>
             </ol>
           </Section>
         </article>

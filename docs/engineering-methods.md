@@ -69,8 +69,23 @@ X_F    = (m/3)(C_r + 2C_t)/(C_r + C_t) + (1/6)(C_r + C_t − C_r C_t/(C_r + C_t)
 
 The fin load is spread over the root chord as a short line load centred on `X_F`.
 
-**Compressibility (optional, default on).** `β = √(1 − M²)` with M clamped to 0.9, applied
-to the fin term (Diederich / Prandtl–Glauert form). Warning above Mach 0.9.
+**Mach effects on fins (optional, default on).**
+
+- M ≤ 0.9: `β = √(1 − M²)` in the Barrowman fin term (Diederich / Prandtl–Glauert form).
+- M ≥ 1.5: linearised supersonic (Ackeret) thin-plate theory per panel, CP at mid-MAC:
+  ```
+  (CNα)_F = K_fb · (n/2) · 4/√(M² − 1) · S_F / A_ref
+  x_cp    = x_LE(MAC) + c̄/2,  x_LE(MAC) = m (C_r + 2C_t) / (3 (C_r + C_t)),
+            c̄ = (2/3)(C_r + C_t − C_r C_t/(C_r + C_t))
+  ```
+  Ackeret (NACA TM 317); flat-plate slope 4/√(M² − 1) = 2.309 per rad at M 2 (Anderson,
+  Modern Compressible Flow).
+- 0.9 < M < 1.5: CNα and CP blended linearly between the M 0.9 subsonic value and the M 1.5
+  supersonic value.
+- Warning above Mach 0.9 naming the method in use. Above Mach 2, a heating warning with the
+  turbulent recovery temperature `T_r = T (1 + 0.89 · 0.2 M²)`.
+
+Static margin on the Airframe page is at Mach 0 (pad); the loads use the design Mach.
 
 **Body lift (optional, default on).** Galejs: `C_N = K (A_plan/A_ref) α²`, `K = 1.1`,
 at the centroid of the body planform. Adds to the linear terms at the design α.
@@ -79,7 +94,8 @@ at the centroid of the body planform. Adds to the linear terms at the design α.
 transonic rise to 2.2× at M 1.05, supersonic decay). Distribution: all at the nose tip
 (default, conservative) or spread by wetted area.
 
-Validity: small α (warning above 10°), subsonic (warning above Mach 0.9).
+Validity: small α (warning above 10°). Supersonic fin theory ignores tip losses and shock
+interaction; the nose and body keep slender-body values.
 
 ## 3. Inertia relief and station loads (`loads.ts`): RD_body Fig. 2–3
 
@@ -186,6 +202,24 @@ same stress check as a tube, plus:
 - Length: about 2 calibres recommended; caution below 1.5 calibres or under half a calibre of
   overlap on one side.
 - Fasteners (screw shear, bearing, edge distance) are deliberately not checked yet; see the roadmap.
+
+## 7a. Fin flutter (`flutter.ts`): NACA TN 4197
+
+```
+V_f = a √( G / X ),   X = (D_N/p₀) · p · AR³ (λ + 1) / ( 2 (AR + 2) (t/c)³ )
+D_N/p₀ = 24 ε γ / π = 2.674    (ε = 0.25, γ = 1.4)
+AR = s²/S (panel),  λ = C_t/C_r,  t/c = thickness / root chord
+p = 2q / (γ M²)  (local static pressure from the flight state)
+```
+
+`G` is the material's in-plane shear modulus (`Material.G`, else `E / 2(1 + ν)`).
+G10 uses a conservative 3 GPa, birch ply 0.6 GPa, balsa 0.15 GPa. Every flight state is
+checked and the worst ratio `V_f / V` is kept. Pass when `V_f / V ≥ flutter factor`
+(default 1.15: the 15 % airspeed margin of MIL-A-8870C). Margin = `(V_f/V)/factor − 1`;
+it counts toward the overall lowest margin and status, but not toward the AoA sweep.
+
+The constant 2.674 is the TN 4197 value. Some hobby write-ups use half of it, which gives
+flutter speeds √2 higher; this app keeps the conservative form.
 
 ## 8. Equivalent axial load and proof test (`structures.ts`)
 

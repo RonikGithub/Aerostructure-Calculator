@@ -31,7 +31,7 @@ Still to do:
 
 ## 4. Fin checks
 
-- Fin flutter speed (NACA TN 4197 form, as used by Apogee), with margin against max velocity.
+- Fin flutter: done (NACA TN 4197). Next: divergence, and fin-can or tip-to-tip stiffness.
 - Fin root bending and fin-can attachment loads from the fin normal force.
 
 ## 5. Geometry
@@ -43,7 +43,7 @@ Still to do:
 ## 6. Aerodynamics
 
 - User Cd-vs-Mach tables (import from an OpenRocket export).
-- Supersonic fin normal force (Busemann / second-order) above Mach 1.
+- Supersonic fins: linear (Ackeret) theory is done. Next: tip-loss correction, Busemann second-order terms, supersonic nose CNα.
 
 ## 7. Structures
 

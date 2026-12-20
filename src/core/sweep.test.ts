@@ -36,10 +36,14 @@ describe('angle-of-attack sweep', () => {
   });
 
   it('the allowable α puts the lowest section at zero margin', () => {
-    const s = runAoaSweep(rocket, res.layout, res.aero, base, linear, { alphaMin: 1 * deg, alphaMax: 89 * deg, points: 30 });
+    // Thin-walled variant so a section reaches zero margin well inside the sweep.
+    const thin = { ...rocket, components: rocket.components.map((c) => (c.type === 'bodytube' ? { ...c, wallThickness: 0.0005 } : c)) };
+    const r2 = runAnalysis(thin, DEFAULT_FLIGHT, linear);
+    const b2 = r2.cases[r2.designIndex].state;
+    const s = runAoaSweep(thin, r2.layout, r2.aero, b2, linear, { alphaMin: 1 * deg, alphaMax: 60 * deg, points: 30 });
     expect(s.alphaAllowable).not.toBeNull();
     const a = s.alphaAllowable!;
-    const at = runAoaSweep(rocket, res.layout, res.aero, base, linear, { alphaMin: a, alphaMax: a + 1e-6, points: 2 });
+    const at = runAoaSweep(thin, r2.layout, r2.aero, b2, linear, { alphaMin: a, alphaMax: a + 1e-6, points: 2 });
     expect(Math.abs(at.minMargin[0])).toBeLessThan(1e-4);
     // Factor of safety falls as α grows.
     const m = s.members.find((x) => x.kind === 'tube')!;

@@ -266,9 +266,56 @@ export function ReportPage() {
         </div>
       </section>
 
+      {S.flutter.length > 0 && (
+        <section className="sheet">
+          <div className="sheet__head">
+            <h2>5. Fin flutter</h2>
+            <span className="sub">NACA TN 4197, required flutter speed ≥ {(settings.structure.flutterFactor ?? 1.15).toFixed(2)} × flight speed</span>
+          </div>
+          <div className="sheet__body sheet__body--flush table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Fin set</th>
+                  <th className="l">Material</th>
+                  <th>G</th>
+                  <th>t / c</th>
+                  <th>AR</th>
+                  <th>λ</th>
+                  <th>Flight speed</th>
+                  <th>Flutter speed</th>
+                  <th>Ratio</th>
+                  <th>Margin</th>
+                  <th className="l">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {S.flutter.map((f) => (
+                  <tr key={f.id}>
+                    <td>{f.name}</td>
+                    <td className="l cell-wrap">{f.materialName}</td>
+                    <td>{U.f('modulus', f.G)}</td>
+                    <td>{f.ratios.tOverC.toFixed(4)}</td>
+                    <td>{f.ratios.AR.toFixed(2)}</td>
+                    <td>{f.ratios.lambda.toFixed(2)}</td>
+                    <td>{f.velocity !== null ? U.f('velocity', f.velocity) : `Mach ${f.mach.toFixed(2)}`}</td>
+                    <td>{f.flutterVelocity !== null ? U.f('velocity', f.flutterVelocity) : `Mach ${f.flutterMach.toFixed(2)}`}</td>
+                    <td>{f.ratio.toFixed(2)}</td>
+                    <td>{formatMargin(f.margin)}</td>
+                    <td className="l">
+                      <StatusBadge status={f.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <section className="sheet">
         <div className="sheet__head">
-          <h2>5. Proof test and sizing</h2>
+          <h2>{S.flutter.length > 0 ? 6 : 5}. Proof test and sizing</h2>
           <span className="sub">Proof factor {settings.structure.proofFactor.toFixed(2)} × limit</span>
         </div>
         <div className="sheet__body sheet__body--flush table-wrap">
@@ -307,15 +354,16 @@ export function ReportPage() {
 
       <section className="sheet">
         <div className="sheet__head">
-          <h2>6. Method and assumptions</h2>
+          <h2>{S.flutter.length > 0 ? 7 : 6}. Method and assumptions</h2>
         </div>
         <div className="sheet__body small">
           <ul style={{ paddingLeft: 18, margin: 0 }}>
-            <li>Normal force by the Barrowman method (Nakka, Appendix B), nose distributed by slender-body theory{settings.aero.bodyLift ? ', with Galejs body lift' : ''}{settings.aero.compressibility ? ', fin lift corrected for compressibility up to Mach 0.9' : ''}.</li>
+            <li>Normal force by the Barrowman method (Nakka, Appendix B), nose distributed by slender-body theory{settings.aero.bodyLift ? ', with Galejs body lift' : ''}{settings.aero.compressibility ? '. Fin lift: subsonic compressibility to Mach 0.9, linearised supersonic (Ackeret) theory from Mach 1.5 with the CP at mid-MAC, blended between' : ''}.</li>
             <li>Inertia relief on the actual mass distribution: lateral and pitch acceleration of the free rocket (Nakka, RD_body Fig. 2–3). Nakka's two-force hand method is shown for comparison.</li>
             <li>Axial force from drag ({settings.dragDistribution === 'nose' ? 'all applied at the nose, conservative' : 'spread by wetted area'}) and inertia under the sensed acceleration; thrust at the motor's aft end.</li>
             <li>Stress f = N/A + M/Z against {settings.structure.allowable} strength. Shell buckling by NASA SP-8007 with R_c + R_b ≤ 1; Euler column buckling over each tube's length.</li>
             <li>Joints: the coupler or nose shoulder carries the full moment at the joint plane. Coupler section modulus should at least equal the tube's (Nakka).</li>
+            <li>Fin flutter by NACA TN 4197 (Martin): flutter speed from panel aspect ratio, taper, thickness ratio, in-plane shear modulus and local pressure, worst flight state per fin set.</li>
             <li>Material properties are typical values; composite and paper tubes must be verified by coupon or proof test.</li>
           </ul>
           {res.warnings.length > 0 && (

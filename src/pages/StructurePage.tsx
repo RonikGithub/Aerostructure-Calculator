@@ -1,3 +1,5 @@
+import type { FlutterCheck } from '../core/flutter';
+import { DEFAULT_FLUTTER_FACTOR } from '../core/flutter';
 import type { JointCheck, MemberCheck } from '../core/structures';
 import { FAILURE_MODE_LABEL } from '../core/structures';
 import { alignedMargin, Plot } from '../components/Plot';
@@ -46,6 +48,10 @@ function SettingsBar() {
         <div className="field" style={{ width: 110 }}>
           <span className="field__label">Proof factor</span>
           <NumberInput value={s.proofFactor} min={1} max={3} onChange={(v) => set({ proofFactor: v })} />
+        </div>
+        <div className="field" style={{ width: 110 }}>
+          <span className="field__label">Flutter factor</span>
+          <NumberInput value={s.flutterFactor ?? DEFAULT_FLUTTER_FACTOR} min={1} max={3} onChange={(v) => set({ flutterFactor: v })} />
         </div>
       </div>
     </section>
@@ -230,10 +236,34 @@ function JointRow({ j }: { j: JointCheck }) {
   );
 }
 
+function FlutterRow({ f }: { f: FlutterCheck }) {
+  const U = useUnits();
+  return (
+    <tr>
+      <td>{f.name}</td>
+      <td className="l cell-wrap">{f.materialName}</td>
+      <td>{U.f('modulus', f.G)}</td>
+      <td>{f.ratios.tOverC.toFixed(4)}</td>
+      <td>{f.ratios.AR.toFixed(2)}</td>
+      <td>{f.ratios.lambda.toFixed(2)}</td>
+      <td>{f.velocity !== null ? U.f('velocity', f.velocity) : `Mach ${f.mach.toFixed(2)}`}</td>
+      <td>{f.flutterVelocity !== null ? U.f('velocity', f.flutterVelocity) : `Mach ${f.flutterMach.toFixed(2)}`}</td>
+      <td>{f.ratio.toFixed(2)}</td>
+      <td>
+        <strong>{formatMargin(f.margin)}</strong>
+      </td>
+      <td className="l">
+        <StatusBadge status={f.status} />
+      </td>
+    </tr>
+  );
+}
+
 export function StructurePage() {
   const res = useAnalysis();
   const rocket = useStore((s) => s.rocket);
   const proofFactor = useStore((s) => s.settings.structure.proofFactor);
+  const flutterFactor = useStore((s) => s.settings.structure.flutterFactor);
   const U = useUnits();
   const [ref, width] = useElementWidth<HTMLDivElement>(900);
 
@@ -392,6 +422,35 @@ export function StructurePage() {
           </table>
         </div>
       </Sheet>
+
+      {S.flutter.length > 0 && (
+        <Sheet title="Fin flutter" sub={`NACA TN 4197, flutter speed ≥ ${(flutterFactor ?? DEFAULT_FLUTTER_FACTOR).toFixed(2)} × flight speed`} flush>
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Fin set</th>
+                  <th className="l">Material</th>
+                  <th>Shear modulus G</th>
+                  <th>t / c</th>
+                  <th>AR</th>
+                  <th>λ</th>
+                  <th>Flight speed</th>
+                  <th>Flutter speed</th>
+                  <th>Ratio</th>
+                  <th>Margin</th>
+                  <th className="l">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {S.flutter.map((f) => (
+                  <FlutterRow key={f.id} f={f} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Sheet>
+      )}
 
       <Sheet title="Sizing and proof test" sub={`Proof = limit × ${proofFactor.toFixed(2)}`} flush>
         <div className="table-wrap">

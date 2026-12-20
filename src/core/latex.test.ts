@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, runAnalysis } from './analysis';
 import { DEFAULT_FLIGHT } from './flight';
 import { latexReport, n } from './latex';
 import { runAoaSweep } from './sweep';
-import { TEMPLATES } from './templates';
+import { TEMPLATES, templateFlight } from './templates';
 
 /** Structural lint: balanced braces, environments and inline math. */
 function lint(tex: string): string[] {
@@ -29,6 +29,18 @@ function lint(tex: string): string[] {
 }
 
 describe('LaTeX export', () => {
+  for (const tpl of TEMPLATES) {
+    it(`writes a well-formed document for "${tpl.name}" at its own design condition (incl. supersonic fins and flutter)`, () => {
+      const rocket = tpl.build();
+      const flight = templateFlight(tpl, DEFAULT_FLIGHT);
+      const res = runAnalysis(rocket, flight, DEFAULT_SETTINGS);
+      const tex = latexReport({ rocket, flight, settings: DEFAULT_SETTINGS, res, sweep: null, date: '2026-01-01' });
+      expect(lint(tex)).toEqual([]);
+      expect(tex).toContain('Fin flutter (NACA TN 4197)');
+      if (res.cases[res.designIndex].state.mach > 0.9) expect(tex).toContain('Ackeret');
+    });
+  }
+
   for (const tpl of TEMPLATES) {
     it(`writes a well-formed document for "${tpl.name}"`, () => {
       const rocket = tpl.build();

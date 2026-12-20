@@ -9,16 +9,19 @@
  * - Fins: Barrowman's finset formula with body interference
  *   K = 1 + f·R/(s + R), f = 1 for 3–4 fins and 0.5 for 6 fins.
  *   Optional subsonic compressibility (Diederich form, β = √(1 − M²)).
+ *   Above Mach 1.5 the fins use linearised supersonic (Ackeret) thin-plate
+ *   theory, CNα = 4/√(M² − 1) per panel, with the CP at the mid-chord of the
+ *   mean aerodynamic chord. Between Mach 0.9 and 1.5 both are blended linearly.
  * - Optional body lift (Galejs): C_N = K · (A_plan / A_ref) · α², K = 1.1.
  */
 
 import type { Layout } from './geometry';
-import { finCpFromRootLE, finMidChordLength, finSliceHeight, finAxialExtent, noseBaseDiameter, noseProperties, stackEndDiameters, stackProfileProperties, stackRadiusAt } from './geometry';
+import { finArea, finCpFromRootLE, finMidChordLength, finSliceHeight, finAxialExtent, noseBaseDiameter, noseProperties, stackEndDiameters, stackProfileProperties, stackRadiusAt } from './geometry';
 import type { FinSet, Rocket } from './model';
 import { isStack } from './model';
 
 export interface AeroOptions {
-  /** Apply the subsonic compressibility correction to fin lift (clamped at M = 0.9). */
+  /** Apply Mach effects to fin lift: subsonic compressibility to M 0.9, supersonic theory above M 1.5. */
   compressibility: boolean;
   /** Include Galejs body lift (non-linear in α). */
   bodyLift: boolean;
@@ -57,17 +60,75 @@ export function compressibilityBeta(mach: number): number {
   return Math.sqrt(1 - M * M);
 }
 
-/** Barrowman finset CNα (per radian, referenced to the area of diameter d). */
-export function finsetCna(f: FinSet, bodyRadius: number, refDiameter: number, mach = 0, compressibility = false): number {
+/** Upper end of the subsonic fin method and start of the supersonic one. */
+export const FIN_SUBSONIC_MAX_MACH = 0.9;
+export const FIN_SUPERSONIC_MIN_MACH = 1.5;
+
+export type FinRegime = 'subsonic' | 'transonic' | 'supersonic';
+
+/** Which fin method applies, and the weight of the supersonic value (0 to 1). */
+export function finRegime(mach: number, compressibility = true): { regime: FinRegime; w: number } {
+  if (!compressibility || mach <= FIN_SUBSONIC_MAX_MACH) return { regime: 'subsonic', w: 0 };
+  if (mach >= FIN_SUPERSONIC_MIN_MACH) return { regime: 'supersonic', w: 1 };
+  return { regime: 'transonic', w: (mach - FIN_SUBSONIC_MAX_MACH) / (FIN_SUPERSONIC_MIN_MACH - FIN_SUBSONIC_MAX_MACH) };
+}
+
+/** Fin–body interference factor K = 1 + f·R/(s + R). */
+export function finInterference(f: FinSet, bodyRadius: number): number {
+  return 1 + ((f.count <= 4 ? 1 : 0.5) * bodyRadius) / (f.span + bodyRadius);
+}
+
+/** Barrowman subsonic finset CNα (per radian, referenced to the area of diameter d). */
+export function finsetCnaSubsonic(f: FinSet, bodyRadius: number, refDiameter: number, mach = 0, compressibility = false): number {
   const s = f.span;
   const N = f.count;
   if (s <= 0 || N <= 0 || f.rootChord + f.tipChord <= 0) return 0;
-  const interferenceF = N <= 4 ? 1 : 0.5;
-  const K = 1 + (interferenceF * bodyRadius) / (s + bodyRadius);
+  const K = finInterference(f, bodyRadius);
   const beta = compressibility ? compressibilityBeta(mach) : 1;
   const l = finMidChordLength(f);
   const term = (beta * 2 * l) / (f.rootChord + f.tipChord);
   return (K * 4 * N * (s / refDiameter) ** 2) / (1 + Math.sqrt(1 + term * term));
+}
+
+/**
+ * Supersonic finset CNα from linearised (Ackeret) thin-plate theory:
+ * each panel has CNα = 4/β on its own area, β = √(M² − 1); n fins act as n/2
+ * panels normal to the flow (Barrowman), times the body interference K.
+ */
+export function finsetCnaSupersonic(f: FinSet, bodyRadius: number, refDiameter: number, mach: number): number {
+  if (f.span <= 0 || f.count <= 0 || mach <= 1) return 0;
+  const beta = Math.sqrt(mach * mach - 1);
+  const Aref = (Math.PI * refDiameter * refDiameter) / 4;
+  return (finInterference(f, bodyRadius) * (f.count / 2) * (4 / beta) * finArea(f)) / Aref;
+}
+
+/** Finset CNα at Mach M: subsonic Barrowman, supersonic Ackeret, blended between Mach 0.9 and 1.5. */
+export function finsetCna(f: FinSet, bodyRadius: number, refDiameter: number, mach = 0, compressibility = false): number {
+  const { regime, w } = finRegime(mach, compressibility);
+  if (regime === 'subsonic') return finsetCnaSubsonic(f, bodyRadius, refDiameter, mach, compressibility);
+  const sup = finsetCnaSupersonic(f, bodyRadius, refDiameter, Math.max(mach, FIN_SUPERSONIC_MIN_MACH));
+  if (regime === 'supersonic') return finsetCnaSupersonic(f, bodyRadius, refDiameter, mach);
+  const sub = finsetCnaSubsonic(f, bodyRadius, refDiameter, FIN_SUBSONIC_MAX_MACH, true);
+  return sub + w * (sup - sub);
+}
+
+/** Mean aerodynamic chord of a trapezoidal fin and the axial station of its leading edge (from the root LE). */
+export function finMac(f: FinSet): { mac: number; xLE: number } {
+  const Cr = f.rootChord;
+  const Ct = f.tipChord;
+  const sum = Cr + Ct;
+  if (sum <= 0) return { mac: 0, xLE: 0 };
+  return { mac: (2 / 3) * (sum - (Cr * Ct) / sum), xLE: (f.sweep * (Cr + 2 * Ct)) / (3 * sum) };
+}
+
+/** Fin CP aft of the root LE: Barrowman subsonic, mid-MAC supersonic, blended between. */
+export function finCpAt(f: FinSet, mach = 0, compressibility = false): number {
+  const { w } = finRegime(mach, compressibility);
+  const sub = finCpFromRootLE(f);
+  if (w === 0) return sub;
+  const { mac, xLE } = finMac(f);
+  const sup = xLE + 0.5 * mac;
+  return sub + w * (sup - sub);
 }
 
 function finBodyRadius(rocket: Rocket, f: FinSet): number {
@@ -132,7 +193,7 @@ export function barrowman(rocket: Rocket, layout: Layout, mach = 0, opts: AeroOp
     const p = layout.placed.get(c.id);
     if (!p) continue;
     const cna = finsetCna(c, finBodyRadius(rocket, c), layout.refDiameter, mach, opts.compressibility);
-    contributions.push({ id: c.id, name: c.name, kind: 'fins', cna, xcp: p.x0 + finCpFromRootLE(c) });
+    contributions.push({ id: c.id, name: c.name, kind: 'fins', cna, xcp: p.x0 + finCpAt(c, mach, opts.compressibility) });
   }
   const cna = contributions.reduce((s, c) => s + c.cna, 0);
   const xcp = cna !== 0 ? contributions.reduce((s, c) => s + c.cna * c.xcp, 0) / cna : 0;
@@ -238,7 +299,7 @@ export function normalForceLoads(
     if (!p) continue;
     const cna = finsetCna(c, finBodyRadius(rocket, c), layout.refDiameter, mach, opts.compressibility);
     const F = q * layout.refArea * cna * alpha;
-    const x = p.x0 + finCpFromRootLE(c);
+    const x = p.x0 + finCpAt(c, mach, opts.compressibility);
     loads.push({ x0: x, x1: x, F, source: 'fins', componentId: c.id });
     breakdown.push({ label: c.name, kind: 'fins', componentId: c.id, F, x });
   }

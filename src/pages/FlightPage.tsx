@@ -285,7 +285,7 @@ export function FlightPage() {
               />
               {flight.aoa.mode === 'fixed' ? (
                 <div className="fields">
-                  <QtyField label="Angle of attack" kind="angle" value={flight.aoa.alpha} max={Math.PI / 4} onChange={(v) => setFlight({ aoa: { ...flight.aoa, alpha: v } })} hint="Default 15° (conservative). Nakka uses 5° to 10°." />
+                  <QtyField label="Angle of attack" kind="angle" value={flight.aoa.alpha} max={Math.PI / 4} onChange={(v) => setFlight({ aoa: { ...flight.aoa, alpha: v } })} hint="Default 12° (conservative). Nakka uses 5° to 10°." />
                 </div>
               ) : (
                 <div className="fields">

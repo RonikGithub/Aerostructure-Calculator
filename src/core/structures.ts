@@ -18,6 +18,8 @@ import type { StationLoads } from './loads';
 import type { Material } from './materials';
 import { getMaterial, nakkaFactorOfSafety } from './materials';
 import type { BodyTube, Coupler, NoseCone, Rocket, Transition } from './model';
+import type { FlutterCheck } from './flutter';
+import { checkFlutter, DEFAULT_FLUTTER_FACTOR } from './flutter';
 import { couplerThicknessForEqualZ, NAKKA_COLUMN_LD, NAKKA_LOCAL_BUCKLING_DT, tubeSectionModulus } from './nakka';
 
 export interface StructureSettings {
@@ -26,6 +28,8 @@ export interface StructureSettings {
   sfCustom: number;
   allowable: 'yield' | 'ultimate';
   proofFactor: number;
+  /** Required ratio of fin flutter speed to flight speed */
+  flutterFactor: number;
 }
 
 export const DEFAULT_STRUCTURE_SETTINGS: StructureSettings = {
@@ -33,6 +37,7 @@ export const DEFAULT_STRUCTURE_SETTINGS: StructureSettings = {
   sfCustom: 2,
   allowable: 'yield',
   proofFactor: 1.25,
+  flutterFactor: DEFAULT_FLUTTER_FACTOR,
 };
 
 export type Status = 'pass' | 'caution' | 'fail';
@@ -634,6 +639,8 @@ export interface StressProfile {
 export interface StructureResult {
   members: MemberCheck[];
   joints: JointCheck[];
+  /** Fin flutter (NACA TN 4197), worst flight state per fin set */
+  flutter: FlutterCheck[];
   profile: StressProfile;
   minMargin: number;
   governing: { name: string; mode: string; margin: number } | null;
@@ -708,7 +715,14 @@ export function checkStructure(rocket: Rocket, layout: Layout, cases: StationLoa
       governing = { name: `Joint: ${j.elementKind === 'none' ? `${j.fwdName} / ${j.aftName}` : j.elementName}`, mode: j.elementKind === 'none' ? 'No load path' : 'Joint strength', margin: j.margin };
     }
   }
-  const anyFail = members.some((m) => m.status === 'fail') || joints.some((j) => j.status === 'fail');
+  const flutter = checkFlutter(rocket, cases.map((c) => c.state), settings.flutterFactor ?? DEFAULT_FLUTTER_FACTOR);
+  for (const f of flutter) {
+    if (f.margin < minMargin) {
+      minMargin = f.margin;
+      governing = { name: f.name, mode: 'Fin flutter', margin: f.margin };
+    }
+  }
+  const anyFail = members.some((m) => m.status === 'fail') || joints.some((j) => j.status === 'fail') || flutter.some((f) => f.status === 'fail');
   const anyCaution = joints.some((j) => j.status === 'caution');
-  return { members, joints, profile, minMargin, governing, status: anyFail ? 'fail' : anyCaution ? 'caution' : 'pass' };
+  return { members, joints, flutter, profile, minMargin, governing, status: anyFail ? 'fail' : anyCaution ? 'caution' : 'pass' };
 }
